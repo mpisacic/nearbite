@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   APIProvider,
@@ -17,7 +17,7 @@ import {
 } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import type { RestaurantSummary, FavoriteResponse } from "@nearbite/shared";
-import { searchRestaurants } from "../api/search";
+import { useSearch } from "../hooks/useSearch";
 import {
   useFavorites,
   useAddFavorite,
@@ -34,50 +34,35 @@ export default function MapPage() {
   const queryClient = useQueryClient();
 
   // Favorites via TanStack Query
-  useFavorites(); // auto-fetches on mount, keeps cache warm
+  useFavorites();
   const addMutation = useAddFavorite();
   const removeMutation = useRemoveFavorite();
 
+  // UI state
   const [center, setCenter] = useState(ZAGREB_CITY_CENTER);
-  const [results, setResults] = useState<RestaurantSummary[]>([]);
-  const [minRating, setMinRating] = useState(0);
+  const [minRating, setMinRating] = useState(0); // slider visual
+  const [minRatingFilter, setMinRatingFilter] = useState(0); // query param
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
-  const [loading, setLoading] = useState(false);
   const [selected, setSelected] = useState<RestaurantSummary | null>(null);
   const [favDialog, setFavDialog] = useState<{
     restaurant: RestaurantSummary;
     existing: FavoriteResponse | undefined;
   } | null>(null);
 
-  const doSearch = useCallback(
-    async (lat: number, lng: number, p = 1) => {
-      setLoading(true);
-      try {
-        const res = await searchRestaurants({
-          lat,
-          lng,
-          minRating: minRating > 0 ? minRating : undefined,
-          page: p,
-          pageSize: 20,
-        });
-        setResults(res.data);
-        setTotalPages(res.pagination.totalPages);
-        setPage(p);
-      } catch (err) {
-        console.error("Search failed:", err);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [minRating],
-  );
+  // Search via TanStack Query — auto-refetches when params change
+  const {
+    data: searchResult,
+    isFetching,
+  } = useSearch({
+    lat: center.lat,
+    lng: center.lng,
+    minRating: minRatingFilter > 0 ? minRatingFilter : undefined,
+    page,
+    pageSize: 20,
+  });
 
-  // Initial search on mount
-  useEffect(() => {
-    doSearch(center.lat, center.lng, 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  const results = searchResult?.data ?? [];
+  const totalPages = searchResult?.pagination.totalPages ?? 1;
 
   const handleMapClick = useCallback(
     (ev: { detail?: { latLng?: { lat: number; lng: number } | null; placeId?: string | null } }) => {
@@ -85,11 +70,11 @@ export default function MapPage() {
       const pos = ev.detail?.latLng;
       if (pos) {
         setCenter({ lat: pos.lat, lng: pos.lng });
+        setPage(1);
         setSelected(null);
-        doSearch(pos.lat, pos.lng, 1);
       }
     },
-    [doSearch],
+    [],
   );
 
   const handleRatingChange = (_: Event, value: number | number[]) => {
@@ -97,11 +82,12 @@ export default function MapPage() {
   };
 
   const handleRatingCommitted = () => {
-    doSearch(center.lat, center.lng, 1);
+    setMinRatingFilter(minRating);
+    setPage(1);
   };
 
   const handlePageChange = (_: React.ChangeEvent<unknown>, p: number) => {
-    doSearch(center.lat, center.lng, p);
+    setPage(p);
   };
 
   const handleToggleFavorite = (restaurant: RestaurantSummary) => {
@@ -223,7 +209,7 @@ export default function MapPage() {
           step={0.5}
           valueLabelDisplay="auto"
         />
-        {loading && <CircularProgress size={20} sx={{ ml: 1 }} />}
+        {isFetching && <CircularProgress size={20} sx={{ ml: 1 }} />}
         {totalPages > 1 && (
           <Pagination
             count={totalPages}

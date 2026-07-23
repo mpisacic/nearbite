@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   Box,
@@ -12,8 +12,7 @@ import {
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useQueryClient } from "@tanstack/react-query";
-import type { RestaurantDetail } from "@nearbite/shared";
-import { getRestaurantsByIds } from "../api/restaurants";
+import { useRestaurant } from "../hooks/useRestaurant";
 import {
   useFavorites,
   useAddFavorite,
@@ -27,26 +26,15 @@ export default function RestaurantPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
+  // Data fetching via TanStack Query
+  const { data: restaurant, isLoading, isError, error } = useRestaurant(id);
+
   // Favorites via TanStack Query
   useFavorites();
   const addMutation = useAddFavorite();
   const removeMutation = useRemoveFavorite();
 
-  const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
   const [favDialogOpen, setFavDialogOpen] = useState(false);
-
-  useEffect(() => {
-    if (!id) return;
-    setLoading(true);
-    getRestaurantsByIds([id])
-      .then((data) => {
-        setRestaurant(data[0] ?? null);
-      })
-      .catch((err) => setError((err as Error).message))
-      .finally(() => setLoading(false));
-  }, [id]);
 
   const existing = id ? getFavoriteByRestaurantId(queryClient, id) : undefined;
   const isFavorited = !!existing;
@@ -75,7 +63,7 @@ export default function RestaurantPage() {
     setFavDialogOpen(false);
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
       <Box sx={{ display: "flex", justifyContent: "center", mt: 8 }}>
         <CircularProgress />
@@ -83,10 +71,12 @@ export default function RestaurantPage() {
     );
   }
 
-  if (error || !restaurant) {
+  if (isError || !restaurant) {
     return (
       <Box sx={{ p: 4 }}>
-        <Typography color="error">{error ?? "Restaurant not found"}</Typography>
+        <Typography color="error">
+          {error?.message ?? "Restaurant not found"}
+        </Typography>
         <Button startIcon={<ArrowBackIcon />} onClick={() => navigate("/")}>
           Back to Map
         </Button>

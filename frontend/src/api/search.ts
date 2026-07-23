@@ -15,9 +15,18 @@ export async function searchRestaurants(
   const qs = new URLSearchParams();
   qs.set("lat", String(params.lat));
   qs.set("lng", String(params.lng));
-  if (params.minRating !== undefined) qs.set("minRating", String(params.minRating));
-  if (params.page !== undefined) qs.set("page", String(params.page));
-  if (params.pageSize !== undefined) qs.set("pageSize", String(params.pageSize));
+
+  if (params.minRating !== undefined) {
+    qs.set("minRating", String(params.minRating));
+  }
+
+  if (params.page !== undefined) {
+    qs.set("page", String(params.page));
+  }
+
+  if (params.pageSize !== undefined) {
+    qs.set("pageSize", String(params.pageSize));
+  }
 
   return apiFetch<SearchResponse>(`/api/v1/search?${qs.toString()}`);
 }

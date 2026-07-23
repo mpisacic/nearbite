@@ -6,5 +6,6 @@ export async function getRestaurantsByIds(
 ): Promise<RestaurantDetail[]> {
   const qs = new URLSearchParams();
   qs.set("ids", ids.join(","));
+
   return apiFetch<RestaurantDetail[]>(`/api/v1/restaurants?${qs.toString()}`);
 }

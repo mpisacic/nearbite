@@ -38,9 +38,9 @@ export function useRemoveFavorite() {
 export function getFavoriteByRestaurantId(
   queryClient: ReturnType<typeof useQueryClient>,
   restaurantId: string,
-): FavoriteResponse | undefined {
-  const favorites = queryClient.getQueryData<FavoriteResponse[]>(
-    favoritesQueryKey,
-  );
-  return favorites?.find((f) => f.restaurantId === restaurantId);
+): FavoriteResponse | null {
+  const favorites =
+    queryClient.getQueryData<FavoriteResponse[]>(favoritesQueryKey);
+
+  return favorites?.find((f) => f.restaurantId === restaurantId) ?? null;
 }
