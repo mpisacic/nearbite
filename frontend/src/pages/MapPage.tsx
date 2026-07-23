@@ -15,9 +15,15 @@ import {
   Pagination,
   CircularProgress,
 } from "@mui/material";
+import { useQueryClient } from "@tanstack/react-query";
 import type { RestaurantSummary, FavoriteResponse } from "@nearbite/shared";
 import { searchRestaurants } from "../api/search";
-import { useFavoritesStore } from "../store/favoritesStore";
+import {
+  useFavorites,
+  useAddFavorite,
+  useRemoveFavorite,
+  getFavoriteByRestaurantId,
+} from "../hooks/useFavorites";
 import FavoriteDialog from "../components/FavoriteDialog";
 
 const ZAGREB_CITY_CENTER = { lat: 45.8131, lng: 15.9772 };
@@ -25,7 +31,12 @@ const MAP_ID = "nearbite-map";
 
 export default function MapPage() {
   const navigate = useNavigate();
-  const favoritesStore = useFavoritesStore();
+  const queryClient = useQueryClient();
+
+  // Favorites via TanStack Query
+  useFavorites(); // auto-fetches on mount, keeps cache warm
+  const addMutation = useAddFavorite();
+  const removeMutation = useRemoveFavorite();
 
   const [center, setCenter] = useState(ZAGREB_CITY_CENTER);
   const [results, setResults] = useState<RestaurantSummary[]>([]);
@@ -38,11 +49,6 @@ export default function MapPage() {
     restaurant: RestaurantSummary;
     existing: FavoriteResponse | undefined;
   } | null>(null);
-
-  // Fetch favorites on load
-  useEffect(() => {
-    favoritesStore.fetchFavorites();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const doSearch = useCallback(
     async (lat: number, lng: number, p = 1) => {
@@ -67,14 +73,15 @@ export default function MapPage() {
     [minRating],
   );
 
-  // Initial search
+  // Initial search on mount
   useEffect(() => {
     doSearch(center.lat, center.lng, 1);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleMapClick = useCallback(
     (ev: { detail?: { latLng?: { lat: number; lng: number } | null; placeId?: string | null } }) => {
-      if (ev.detail?.placeId) return; // click on a POI, ignore
+      if (ev.detail?.placeId) return;
       const pos = ev.detail?.latLng;
       if (pos) {
         setCenter({ lat: pos.lat, lng: pos.lng });
@@ -97,14 +104,18 @@ export default function MapPage() {
     doSearch(center.lat, center.lng, p);
   };
 
-  const handleAddFavorite = (restaurant: RestaurantSummary) => {
-    const existing = favoritesStore.getByRestaurantId(restaurant.id);
-    setFavDialog({ restaurant, existing });
+  const handleToggleFavorite = (restaurant: RestaurantSummary) => {
+    const existing = getFavoriteByRestaurantId(queryClient, restaurant.id);
+    if (existing) {
+      removeMutation.mutate(existing.id);
+    } else {
+      setFavDialog({ restaurant, existing: undefined });
+    }
   };
 
   const handleFavAdd = async (comment: string) => {
     if (!favDialog) return;
-    await favoritesStore.addFavorite({
+    await addMutation.mutateAsync({
       restaurantId: favDialog.restaurant.id,
       name: favDialog.restaurant.name,
       comment,
@@ -114,7 +125,7 @@ export default function MapPage() {
 
   const handleFavRemove = async () => {
     if (!favDialog?.existing) return;
-    await favoritesStore.removeFavorite(favDialog.existing.id);
+    await removeMutation.mutateAsync(favDialog.existing.id);
     setFavDialog(null);
   };
 
@@ -132,22 +143,19 @@ export default function MapPage() {
           onClick={handleMapClick}
           style={{ width: "100%", height: "100%" }}
         >
-          {/* Restaurant markers */}
-          {results.map((r) => (
-            <AdvancedMarker
-              key={r.id}
-              position={{ lat: r.lat, lng: r.lng }}
-              onClick={() => setSelected(r)}
-            >
-              <Pin
-                background={
-                  favoritesStore.getByRestaurantId(r.id) ? "#e91e63" : undefined
-                }
-              />
-            </AdvancedMarker>
-          ))}
+          {results.map((r) => {
+            const isFav = !!getFavoriteByRestaurantId(queryClient, r.id);
+            return (
+              <AdvancedMarker
+                key={r.id}
+                position={{ lat: r.lat, lng: r.lng }}
+                onClick={() => setSelected(r)}
+              >
+                <Pin background={isFav ? "#e91e63" : undefined} />
+              </AdvancedMarker>
+            );
+          })}
 
-          {/* Info window for selected marker */}
           {selected && (
             <InfoWindow
               position={{ lat: selected.lat, lng: selected.lng }}
@@ -178,10 +186,10 @@ export default function MapPage() {
                     View Details
                   </button>
                   <button
-                    onClick={() => handleAddFavorite(selected)}
+                    onClick={() => handleToggleFavorite(selected)}
                     style={{ cursor: "pointer" }}
                   >
-                    {favoritesStore.getByRestaurantId(selected.id)
+                    {getFavoriteByRestaurantId(queryClient, selected.id)
                       ? "♥ Remove"
                       : "♡ Save"}
                   </button>

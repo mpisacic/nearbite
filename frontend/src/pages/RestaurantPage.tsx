@@ -11,15 +11,26 @@ import {
   Link,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { useQueryClient } from "@tanstack/react-query";
 import type { RestaurantDetail } from "@nearbite/shared";
 import { getRestaurantsByIds } from "../api/restaurants";
-import { useFavoritesStore } from "../store/favoritesStore";
+import {
+  useFavorites,
+  useAddFavorite,
+  useRemoveFavorite,
+  getFavoriteByRestaurantId,
+} from "../hooks/useFavorites";
 import FavoriteDialog from "../components/FavoriteDialog";
 
 export default function RestaurantPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const favoritesStore = useFavoritesStore();
+  const queryClient = useQueryClient();
+
+  // Favorites via TanStack Query
+  useFavorites();
+  const addMutation = useAddFavorite();
+  const removeMutation = useRemoveFavorite();
 
   const [restaurant, setRestaurant] = useState<RestaurantDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -37,12 +48,20 @@ export default function RestaurantPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  const existing = id ? favoritesStore.getByRestaurantId(id) : undefined;
+  const existing = id ? getFavoriteByRestaurantId(queryClient, id) : undefined;
   const isFavorited = !!existing;
+
+  const handleToggleFav = () => {
+    if (existing) {
+      removeMutation.mutate(existing.id);
+    } else {
+      setFavDialogOpen(true);
+    }
+  };
 
   const handleAdd = async (comment: string) => {
     if (!restaurant) return;
-    await favoritesStore.addFavorite({
+    await addMutation.mutateAsync({
       restaurantId: restaurant.id,
       name: restaurant.name,
       comment,
@@ -52,7 +71,7 @@ export default function RestaurantPage() {
 
   const handleRemove = async () => {
     if (!existing) return;
-    await favoritesStore.removeFavorite(existing.id);
+    await removeMutation.mutateAsync(existing.id);
     setFavDialogOpen(false);
   };
 
@@ -109,7 +128,7 @@ export default function RestaurantPage() {
         <Button
           variant={isFavorited ? "outlined" : "contained"}
           color={isFavorited ? "error" : "primary"}
-          onClick={() => setFavDialogOpen(true)}
+          onClick={handleToggleFav}
         >
           {isFavorited ? "♥ Remove from Favorites" : "♡ Add to Favorites"}
         </Button>
