@@ -1,5 +1,5 @@
 import type { SearchResponse } from "@nearbite/shared";
-import { apiFetch } from "./client";
+import type { ApiClient } from "./client";
 
 export interface SearchParams {
   lat: number;
@@ -11,6 +11,7 @@ export interface SearchParams {
 
 export async function searchRestaurants(
   params: SearchParams,
+  api: ApiClient,
 ): Promise<SearchResponse> {
   const qs = new URLSearchParams();
   qs.set("lat", String(params.lat));
@@ -28,5 +29,5 @@ export async function searchRestaurants(
     qs.set("pageSize", String(params.pageSize));
   }
 
-  return apiFetch<SearchResponse>(`/api/v1/search?${qs.toString()}`);
+  return api.fetch<SearchResponse>(`/api/v1/search?${qs.toString()}`);
 }
