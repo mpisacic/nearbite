@@ -17,8 +17,8 @@ COPY frontend/vite-env.d.ts frontend/
 COPY frontend/index.html frontend/
 COPY frontend/src frontend/src
 
-# Install all workspace dependencies
-RUN npm install --workspaces --include-workspace-root
+# Install only the workspaces needed for frontend
+RUN npm install --workspace @nearbite/shared --workspace @nearbite/frontend
 
 # Build frontend
 WORKDIR /app/frontend

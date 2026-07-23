@@ -1,5 +1,8 @@
 FROM node:22-alpine
 
+# Install wget for healthcheck
+RUN apk add --no-cache wget
+
 WORKDIR /app
 
 # Copy workspace root config
@@ -15,8 +18,8 @@ COPY backend/tsconfig.json backend/
 COPY backend/prisma backend/prisma
 COPY backend/src backend/src
 
-# Install all workspace dependencies
-RUN npm install --workspaces --include-workspace-root
+# Install only the workspaces needed for backend
+RUN npm install --workspace @nearbite/shared --workspace @nearbite/backend
 
 # Build backend
 WORKDIR /app/backend
