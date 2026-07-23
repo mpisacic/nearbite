@@ -3,6 +3,9 @@ import cors from "cors";
 import { config } from "./config";
 import { authMiddleware } from "./middleware/auth";
 import { rateLimiter } from "./middleware/rateLimiter";
+import searchRouter from "./routes/search";
+import restaurantsRouter from "./routes/restaurants";
+import favoritesRouter from "./routes/favorites";
 
 export function createApp() {
   const app = express();
@@ -29,6 +32,9 @@ export function createApp() {
 
   // Protected routes
   app.use("/api/v1", authMiddleware, rateLimiter);
+  app.use("/api/v1/search", searchRouter);
+  app.use("/api/v1/restaurants", restaurantsRouter);
+  app.use("/api/v1/favorites", favoritesRouter);
 
   return app;
 }

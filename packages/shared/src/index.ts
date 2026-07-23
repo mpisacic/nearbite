@@ -47,6 +47,8 @@ export interface RestaurantDetail {
   id: string;
   name: string;
   address: string;
+  lat: number; // from Places API `geometry.location.lat`
+  lng: number; // from Places API `geometry.location.lng`
   phoneNumber: string | null;
   website: string | null;
   isOpen: boolean; // from opening_hours.open_now
