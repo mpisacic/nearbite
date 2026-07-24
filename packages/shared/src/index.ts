@@ -76,6 +76,15 @@ export interface FavoriteResponse {
   createdAt: string;
 }
 
+// ── Geocode ───────────────────────────────────────────────────────────────────────
+
+export interface GeocodeResponse {
+  address: string;       // formatted_address
+  shortName: string;     // neighborhood, sublocality, or fallback
+  lat: number;
+  lng: number;
+}
+
 // ── Search ───────────────────────────────────────────────────────────────────────
 
 export interface SearchRequest {

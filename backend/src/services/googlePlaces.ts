@@ -6,7 +6,10 @@ import type {
   Review,
 } from "@nearbite/shared";
 
+import type { GeocodeResponse } from "@nearbite/shared";
+
 const PLACES_BASE = "https://maps.googleapis.com/maps/api/place";
+const GEOCODE_URL = "https://maps.googleapis.com/maps/api/geocode/json";
 
 function photoUrl(photoReference: string): string {
   return `${PLACES_BASE}/photo?maxwidth=800&photo_reference=${photoReference}&key=${config.googlePlacesApiKey}`;
@@ -92,6 +95,47 @@ export function mapSearchResultToSummary(
     rating: r.rating ?? 0,
     isOpen: r.opening_hours?.open_now ?? false,
     distance,
+  };
+}
+
+interface GoogleGeocodeResult {
+  formatted_address: string;
+  types: string[];
+  address_components: Array<{
+    long_name: string;
+    short_name: string;
+    types: string[];
+  }>;
+  geometry: { location: { lat: number; lng: number } };
+}
+
+export async function reverseGeocode(
+  lat: number,
+  lng: number,
+): Promise<GeocodeResponse> {
+  const url = `${GEOCODE_URL}?latlng=${lat},${lng}&key=${config.googlePlacesApiKey}`;
+
+  const res = await fetch(url);
+  const data = await res.json();
+
+  if (data.status !== "OK" || !data.results?.length) {
+    throw new Error(
+      `Geocoding API error: ${data.status} — ${data.error_message || "no results"}`,
+    );
+  }
+
+  const results: GoogleGeocodeResult[] = data.results;
+
+  // Prefer neighborhood or sublocality; fall back to first result
+  const short = results.find((r) =>
+    r.types.some((t) => t === "neighborhood" || t === "sublocality"),
+  );
+
+  return {
+    address: results[0].formatted_address,
+    shortName: short?.formatted_address ?? results[0].formatted_address,
+    lat: results[0].geometry.location.lat,
+    lng: results[0].geometry.location.lng,
   };
 }
 

@@ -7,17 +7,11 @@ import {
   Pin,
   InfoWindow,
 } from "@vis.gl/react-google-maps";
-import {
-  Box,
-  Slider,
-  Typography,
-  Paper,
-  Pagination,
-  CircularProgress,
-} from "@mui/material";
+import { Box, Typography } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
 import type { RestaurantSummary, FavoriteResponse } from "@nearbite/shared";
 import { useSearch } from "../hooks/useSearch";
+import { useGeocode } from "../hooks/useGeocode";
 import {
   useFavorites,
   useAddFavorite,
@@ -25,6 +19,7 @@ import {
   getFavoriteByRestaurantId,
 } from "../hooks/useFavorites";
 import FavoriteDialog from "../components/FavoriteDialog";
+import MapHeader from "../components/MapHeader";
 
 const ZAGREB_CITY_CENTER = { lat: 45.8131, lng: 15.9772 };
 const MAP_ID = "nearbite-map";
@@ -44,16 +39,15 @@ export default function MapPage() {
   const [minRatingFilter, setMinRatingFilter] = useState(0); // query param
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<RestaurantSummary | null>(null);
+  const [showRadius, setShowRadius] = useState(false);
+  const [lockMap, setLockMap] = useState(false);
   const [favDialog, setFavDialog] = useState<{
     restaurant: RestaurantSummary;
     existing: FavoriteResponse | undefined;
   } | null>(null);
 
   // Search via TanStack Query — auto-refetches when params change
-  const {
-    data: searchResult,
-    isFetching,
-  } = useSearch({
+  const { data: searchResult, isFetching } = useSearch({
     lat: center.lat,
     lng: center.lng,
     minRating: minRatingFilter > 0 ? minRatingFilter : undefined,
@@ -64,8 +58,17 @@ export default function MapPage() {
   const results = searchResult?.data ?? [];
   const totalPages = searchResult?.pagination.totalPages ?? 1;
 
+  // Reverse geocode via backend API
+  const { data: geocodeData } = useGeocode(center.lat, center.lng);
+  const locationName = geocodeData?.shortName ?? "Zagreb city center";
+
   const handleMapClick = useCallback(
-    (ev: { detail?: { latLng?: { lat: number; lng: number } | null; placeId?: string | null } }) => {
+    (ev: {
+      detail?: {
+        latLng?: { lat: number; lng: number } | null;
+        placeId?: string | null;
+      };
+    }) => {
       if (ev.detail?.placeId) return;
       const pos = ev.detail?.latLng;
       if (pos) {
@@ -122,11 +125,13 @@ export default function MapPage() {
           id={MAP_ID}
           mapId={MAP_ID}
           defaultCenter={ZAGREB_CITY_CENTER}
-          center={center}
+          // center={center}
           defaultZoom={14}
           gestureHandling="greedy"
           disableDefaultUI={false}
+          mapTypeControl={false}
           onClick={handleMapClick}
+          reuseMaps={true}
           style={{ width: "100%", height: "100%" }}
         >
           {results.map((r) => {
@@ -186,40 +191,18 @@ export default function MapPage() {
         </Map>
       </APIProvider>
 
-      {/* Controls overlay */}
-      <Paper
-        sx={{
-          position: "absolute",
-          top: 16,
-          left: 16,
-          p: 2,
-          minWidth: 220,
-          zIndex: 10,
-        }}
-      >
-        <Typography variant="body2" gutterBottom>
-          Min rating: {minRating.toFixed(1)}
-        </Typography>
-        <Slider
-          value={minRating}
-          onChange={handleRatingChange}
-          onChangeCommitted={handleRatingCommitted}
-          min={0}
-          max={5}
-          step={0.5}
-          valueLabelDisplay="auto"
-        />
-        {isFetching && <CircularProgress size={20} sx={{ ml: 1 }} />}
-        {totalPages > 1 && (
-          <Pagination
-            count={totalPages}
-            page={page}
-            onChange={handlePageChange}
-            size="small"
-            sx={{ mt: 1 }}
-          />
-        )}
-      </Paper>
+      <MapHeader
+        locationName={locationName}
+        lat={center.lat}
+        lng={center.lng}
+        minRating={minRating}
+        onRatingChange={handleRatingChange}
+        onRatingCommitted={handleRatingCommitted}
+        showRadius={showRadius}
+        onShowRadiusChange={setShowRadius}
+        lockMap={lockMap}
+        onLockMapChange={setLockMap}
+      />
 
       {/* Favorite dialog */}
       {favDialog && (

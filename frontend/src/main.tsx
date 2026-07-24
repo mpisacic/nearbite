@@ -10,7 +10,10 @@ const queryClient = new QueryClient();
 const theme = createTheme({
   palette: {
     mode: "light",
-    primary: { main: "#1976d2" },
+    primary: { main: "#F39C12" },
+  },
+  typography: {
+    fontFamily: '"Fredoka", "Roboto", "Helvetica", "Arial", sans-serif',
   },
 });
 

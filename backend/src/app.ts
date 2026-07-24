@@ -6,6 +6,7 @@ import { rateLimiter } from "./middleware/rateLimiter";
 import searchRouter from "./routes/search";
 import restaurantsRouter from "./routes/restaurants";
 import favoritesRouter from "./routes/favorites";
+import geocodeRouter from "./routes/geocode";
 
 export function createApp() {
   const app = express();
@@ -35,6 +36,7 @@ export function createApp() {
   app.use("/api/v1/search", searchRouter);
   app.use("/api/v1/restaurants", restaurantsRouter);
   app.use("/api/v1/favorites", favoritesRouter);
+  app.use("/api/v1/geocode", geocodeRouter);
 
   return app;
 }
