@@ -16,10 +16,12 @@ export function rateLimiter(
     return;
   }
 
-  // Override res.json to cache the response before sending
+  // Override res.json to cache successful responses before sending
   const originalJson = res.json.bind(res);
   res.json = (body: unknown) => {
-    cache.set(cacheKey, body);
+    if (res.statusCode >= 200 && res.statusCode < 300) {
+      cache.set(cacheKey, body);
+    }
     return originalJson(body);
   };
 

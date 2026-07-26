@@ -1,26 +1,12 @@
-// ── Pagination ──────────────────────────────────────────────────────────────────
-
-export interface PaginationMeta {
-  page: number;
-  pageSize: number;
-  total: number;
-  totalPages: number;
-}
-
-export interface PaginatedResponse<T> {
-  data: T[];
-  pagination: PaginationMeta;
-}
-
 // ── Restaurant Summary (search results) ─────────────────────────────────────────
 
 export interface RestaurantSummary {
   id: string; // Google Place ID
   name: string;
   address: string;
-  lat: number;
-  lng: number;
-  rating: number; // overall score (1–5)
+  latitude: number;
+  longitude: number;
+  rating: number;
   isOpen: boolean;
   distance: number; // meters from search point (straight-line haversine)
 }
@@ -37,25 +23,25 @@ export interface OpeningHours {
 }
 
 export interface Review {
-  author: string; // maps to Places API `author_name`
-  rating: number; // maps to Places API `rating` (1–5)
-  text: string; // maps to Places API `text`
-  time: number; // Unix timestamp in seconds (maps to Places API `time`)
+  author: string; // maps to New Places API `authorAttribution.displayName`
+  rating: number; // maps to New Places API `rating` (1–5)
+  text: string; // maps to New Places API `text.text`
+  time: number; // Unix timestamp in seconds (converted from ISO 8601 `publishTime`)
 }
 
 export interface RestaurantDetail {
   id: string;
   name: string;
   address: string;
-  lat: number; // from Places API `geometry.location.lat`
-  lng: number; // from Places API `geometry.location.lng`
+  lat: number; // from New Places API `location.latitude`
+  lng: number; // from New Places API `location.longitude`
   phoneNumber: string | null;
   website: string | null;
-  isOpen: boolean; // from opening_hours.open_now
+  isOpen: boolean; // from regularOpeningHours.openNow
   openingHours: OpeningHours | null;
-  images: string[]; // photo URLs (constructed via Places Photo API)
-  rating: number; // total score (maps to Places API `rating`, e.g. 4.7)
-  userRatingCount: number; // total number of ratings (maps to Places API `user_ratings_total`)
+  images: string[]; // photo URLs (constructed via New Places Photo API /media endpoint)
+  rating: number; // total score (maps to New Places API `rating`, e.g. 4.7)
+  userRatingCount: number; // total number of ratings (maps to New Places API `userRatingCount`)
   reviews: Review[];
 }
 
@@ -67,7 +53,7 @@ export interface CreateFavoriteRequest {
   comment: string; // max 500 characters
 }
 
-export interface FavoriteResponse {
+export interface FavoriteRestaurant {
   id: string;
   userId: string;
   restaurantId: string;
@@ -79,50 +65,13 @@ export interface FavoriteResponse {
 // ── Geocode ───────────────────────────────────────────────────────────────────────
 
 export interface GeocodeResponse {
-  address: string;       // formatted_address
-  shortName: string;     // neighborhood, sublocality, or fallback
-  lat: number;
-  lng: number;
+  name: string;
+  latitude: number;
+  longitude: number;
 }
 
-// ── Search ───────────────────────────────────────────────────────────────────────
-
-export interface SearchRequest {
-  lat: number;
-  lng: number;
-  minRating?: number;
-  page?: number;
-  pageSize?: number;
-}
-
-export type SearchResponse = PaginatedResponse<RestaurantSummary>;
+export type SearchResponse = RestaurantSummary[];
 
 export type RestaurantsResponse = RestaurantDetail[];
 
 // ── Haversine ────────────────────────────────────────────────────────────────────
-
-/**
- * Calculate straight-line distance in meters between two lat/lng points
- * using the Haversine formula.
- */
-export function haversineDistance(
-  lat1: number,
-  lng1: number,
-  lat2: number,
-  lng2: number,
-): number {
-  const R = 6_371_000; // Earth radius in meters
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-
-  const dLat = toRad(lat2 - lat1);
-  const dLng = toRad(lng2 - lng1);
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(toRad(lat1)) *
-      Math.cos(toRad(lat2)) *
-      Math.sin(dLng / 2) *
-      Math.sin(dLng / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-
-  return R * c;
-}

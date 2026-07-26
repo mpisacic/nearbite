@@ -10,7 +10,6 @@ export const config = {
   port: parseInt(process.env.PORT || "3000", 10),
   databaseUrl: required("DATABASE_URL"),
   googlePlacesApiKey: required("GOOGLE_PLACES_API_KEY"),
-  googlePlacesApiMode: required("GOOGLE_PLACES_API_MODE") as "mock" | "live",
   allowedCorsUrls: required("ALLOWED_CORS_URLS")
     .split(",")
     .map((s) => s.trim())

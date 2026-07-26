@@ -1,47 +1,18 @@
 import { Router, Request, Response } from "express";
-import { config } from "../config";
-import { placeDetails, mapPlaceDetailsToDetail } from "../services/googlePlaces";
-import { mockGetByIds } from "../services/mockService";
-import type { RestaurantDetail } from "@nearbite/shared";
+import { RestaurantService } from "../services/restaurant";
 
 const router = Router();
+const restaurantService = new RestaurantService();
 
 router.get("/", async (req: Request, res: Response) => {
-  try {
-    const idsParam = req.query.ids as string;
+  const placeId = req.query.id as string;
 
-    if (!idsParam) {
-      res.status(400).json({ error: "ids query param is required (comma-separated Place IDs)" });
-      return;
-    }
+  const result = await restaurantService.getDetails(placeId);
 
-    const ids = idsParam.split(",").map((s) => s.trim()).filter(Boolean);
-
-    if (ids.length === 0) {
-      res.json([]);
-      return;
-    }
-
-    let results: RestaurantDetail[];
-
-    if (config.googlePlacesApiMode === "mock") {
-      results = mockGetByIds(ids);
-    } else {
-      const details = await Promise.all(
-        ids.map((id) => placeDetails(id).catch((err) => {
-          console.error(`Failed to fetch details for ${id}:`, err);
-          return null;
-        })),
-      );
-      results = details
-        .filter((d): d is NonNullable<typeof d> => d !== null)
-        .map(mapPlaceDetailsToDetail);
-    }
-
-    res.json(results);
-  } catch (err) {
-    console.error("Restaurants error:", err);
-    res.status(500).json({ error: "Failed to fetch restaurant details" });
+  if (result.success) {
+    res.json(result.data);
+  } else {
+    res.status(result.status).json({ error: result.error });
   }
 });
 
