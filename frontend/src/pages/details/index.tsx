@@ -1,14 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import {
-  Box,
-  Typography,
-  Chip,
-  CircularProgress,
-  Button,
-  Paper,
-  Grid2,
-  Link,
-} from "@mui/material";
+import { Box, Typography, Chip, CircularProgress, Button, Paper, Grid2, Link } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useRestaurant } from "../../hooks/useRestaurant";
 import { useIsFavorite, useFavoriteComment } from "../../hooks/useFavorites";

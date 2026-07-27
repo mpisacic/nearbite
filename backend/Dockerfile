@@ -21,10 +21,11 @@ COPY backend/src backend/src
 # Install only the workspaces needed for backend
 RUN npm install --workspace @nearbite/shared --workspace @nearbite/backend
 
-# Build backend
+# Build backend — the Prisma client must be generated first, otherwise the
+# query results are untyped and `tsc` fails under `strict`
 WORKDIR /app/backend
-RUN npm run build
 RUN npm run prisma:generate
+RUN npm run build
 
 # Copy entrypoint
 COPY backend/entrypoint.sh /app/backend/entrypoint.sh
