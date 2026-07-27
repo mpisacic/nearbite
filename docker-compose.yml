@@ -24,7 +24,6 @@ services:
     environment:
       DATABASE_URL: postgresql://nearbite:nearbite@db:5432/nearbite
       GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY}
-      GOOGLE_PLACES_API_MODE: ${GOOGLE_PLACES_API_MODE:-mock}
       ALLOWED_CORS_URLS: http://localhost:5173,http://localhost:8080
     depends_on:
       db:
@@ -41,6 +40,9 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
+      args:
+        VITE_BACKEND_URL: ${VITE_BACKEND_URL:-http://localhost:3000}
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY}
     ports:
       - "8080:80"
     depends_on:

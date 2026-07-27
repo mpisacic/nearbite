@@ -20,6 +20,12 @@ COPY frontend/src frontend/src
 # Install only the workspaces needed for frontend
 RUN npm install --workspace @nearbite/shared --workspace @nearbite/frontend
 
+# Build-time vars consumed by Vite and baked into the static bundle
+ARG VITE_BACKEND_URL
+ARG VITE_GOOGLE_MAPS_API_KEY
+ENV VITE_BACKEND_URL=$VITE_BACKEND_URL
+ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
+
 # Build frontend
 WORKDIR /app/frontend
 RUN npm run build

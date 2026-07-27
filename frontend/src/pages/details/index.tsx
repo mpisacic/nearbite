@@ -1,5 +1,14 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { Box, Typography, Chip, CircularProgress, Button, Paper, Grid, Link } from "@mui/material";
+import {
+  Box,
+  Typography,
+  Chip,
+  CircularProgress,
+  Button,
+  Paper,
+  Grid2,
+  Link,
+} from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useRestaurant } from "../../hooks/useRestaurant";
 import { useIsFavorite } from "../../hooks/useFavorites";
@@ -92,34 +101,34 @@ export default function RestaurantPage() {
       </Box>
 
       {/* Info grid */}
-      <Grid container spacing={2} sx={{ mb: 3 }}>
-        <Grid item xs={12} sm={6}>
+      <Grid2 container spacing={2} sx={{ mb: 3 }}>
+        <Grid2 size={{ xs: 12, sm: 6 }}>
           <Typography variant="subtitle2" color="text.secondary">
             Address
           </Typography>
           <Typography>{restaurant.address}</Typography>
-        </Grid>
+        </Grid2>
 
         {restaurant.phoneNumber && (
-          <Grid item xs={12} sm={6}>
+          <Grid2 size={{ xs: 12, sm: 6 }}>
             <Typography variant="subtitle2" color="text.secondary">
               Phone
             </Typography>
             <Typography>{restaurant.phoneNumber}</Typography>
-          </Grid>
+          </Grid2>
         )}
 
         {restaurant.website && (
-          <Grid item xs={12} sm={6}>
+          <Grid2 size={{ xs: 12, sm: 6 }}>
             <Typography variant="subtitle2" color="text.secondary">
               Website
             </Typography>
             <Link href={restaurant.website} target="_blank" rel="noopener">
               {restaurant.website}
             </Link>
-          </Grid>
+          </Grid2>
         )}
-      </Grid>
+      </Grid2>
 
       {/* Opening hours */}
       {restaurant.openingHours && (
