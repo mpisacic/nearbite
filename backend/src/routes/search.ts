@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { SearchParams } from "@nearbite/shared";
 import { SearchService } from "../services/search";
+import { logger } from "../logger";
 
 const router = Router();
 const searchService = new SearchService();
@@ -18,6 +19,8 @@ function parseSearchParams(req: Request): SearchParams {
 
 router.get("/", async (req: Request, res: Response) => {
   const params = parseSearchParams(req);
+
+  logger.info(`GET on /api/v1/search with params:${JSON.stringify(params)}`);
 
   const result = await searchService.searchNearby(params);
 

@@ -1,7 +1,32 @@
 import { AdvancedMarker, Pin } from "@vis.gl/react-google-maps";
-import { getFavoriteByRestaurantId } from "../../../hooks/useFavorites";
+import { useIsFavorite } from "../../../hooks/useFavorites";
 import { RestaurantSummary } from "@nearbite/shared";
-import { useQueryClient } from "@tanstack/react-query";
+
+interface SearchResultMarkerProps {
+  restaurant: RestaurantSummary;
+  onSelect: (restaurant: RestaurantSummary) => void;
+}
+
+function SearchResultMarker({ restaurant, onSelect }: SearchResultMarkerProps) {
+  const isFav = useIsFavorite(restaurant.id);
+
+  return (
+    <AdvancedMarker
+      position={{
+        lat: restaurant.latitude,
+        lng: restaurant.longitude,
+      }}
+      onClick={() => onSelect(restaurant)}
+    >
+      <Pin
+        background={isFav ? "#E91E63" : "#F39C12"}
+        borderColor={isFav ? "#AD1457" : "#D68910"}
+        glyphColor="#FFFFFF"
+        glyph={isFav ? "❤" : undefined}
+      />
+    </AdvancedMarker>
+  );
+}
 
 interface MapSearchResultsProps {
   searchResults: RestaurantSummary[];
@@ -12,30 +37,15 @@ export function MapSearchResults({
   searchResults,
   onRestaurantSelect,
 }: MapSearchResultsProps) {
-  const queryClient = useQueryClient();
-
   return (
     <>
-      {searchResults.map((restaurant) => {
-        const isFav = !!getFavoriteByRestaurantId(queryClient, restaurant.id);
-        return (
-          <AdvancedMarker
-            key={restaurant.id}
-            position={{
-              lat: restaurant.latitude,
-              lng: restaurant.longitude,
-            }}
-            onClick={() => onRestaurantSelect(restaurant)}
-          >
-            <Pin
-              background={isFav ? "#E91E63" : "#F39C12"}
-              borderColor={isFav ? "#AD1457" : "#D68910"}
-              glyphColor="#FFFFFF"
-              glyph={isFav ? "❤" : undefined}
-            />
-          </AdvancedMarker>
-        );
-      })}
+      {searchResults.map((restaurant) => (
+        <SearchResultMarker
+          key={restaurant.id}
+          restaurant={restaurant}
+          onSelect={onRestaurantSelect}
+        />
+      ))}
     </>
   );
 }

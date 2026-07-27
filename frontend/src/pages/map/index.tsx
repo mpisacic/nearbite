@@ -2,31 +2,34 @@ import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { APIProvider, Map } from "@vis.gl/react-google-maps";
 import { Box } from "@mui/material";
-import { useQueryClient } from "@tanstack/react-query";
 import type { RestaurantSummary } from "@nearbite/shared";
 import { useSearch } from "../../hooks/useSearch";
-import { getFavoriteByRestaurantId } from "../../hooks/useFavorites";
+import { useIsFavorite } from "../../hooks/useFavorites";
 import { useMapConfigStore } from "../../stores/mapConfig";
 import MapHeader from "./components/MapHeader";
 import LoadingOverlay from "./components/LoadingOverlay";
 import { RestaurantPopoverInfo } from "./components/RestaurantPopoverInfo";
 import { MapSearchResults } from "./components/MapSearchResults";
+import { MapSearchCenter } from "./components/MapSearchCenter";
 import { useToggleFavorites } from "../../stores/favoritesProvider";
+import { MapCenterController } from "./components/MapCenterController";
 
 const MAP_ID = "nearbite-map";
 
 export default function MapPage() {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   const toggleFavoritesDialog = useToggleFavorites();
 
   const center = useMapConfigStore((s) => s.center);
   const setCenter = useMapConfigStore((s) => s.setCenter);
   const minRatingFilter = useMapConfigStore((s) => s.minRatingFilter);
+  const showRadius = useMapConfigStore((s) => s.showRadius);
 
   const [selectedRestaurant, setSelectedRestaurant] =
     useState<RestaurantSummary | null>(null);
+
+  const isSelectedRestaurantFavorite = useIsFavorite(selectedRestaurant?.id);
 
   const { data: searchResult, isFetching } = useSearch({
     latitude: center.latitude,
@@ -86,6 +89,14 @@ export default function MapPage() {
           reuseMaps={true}
           style={{ width: "100%", height: "100%" }}
         >
+          <MapCenterController center={center} mapId={MAP_ID} />
+
+          <MapSearchCenter
+            center={center}
+            radius={searchResult?.radiusFromCenter ?? 0}
+            showRadius={showRadius && !!searchResult?.radiusFromCenter}
+          />
+
           <MapSearchResults
             searchResults={results}
             onRestaurantSelect={setSelectedRestaurant}
@@ -94,10 +105,7 @@ export default function MapPage() {
           {selectedRestaurant ? (
             <RestaurantPopoverInfo
               restaurant={selectedRestaurant}
-              isFavorite={getFavoriteByRestaurantId(
-                queryClient,
-                selectedRestaurant.id,
-              )}
+              isFavorite={isSelectedRestaurantFavorite}
               onClose={removeSelectedRestaurant}
               onViewDetails={goToRestaurantDetails}
               onToggleFavorite={toggleFavoritesDialog}

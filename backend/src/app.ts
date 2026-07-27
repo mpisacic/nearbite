@@ -1,10 +1,10 @@
 import express from "express";
 import { corsMiddleware } from "./middleware/cors";
 import { authMiddleware } from "./middleware/auth";
-import { rateLimiter } from "./middleware/rateLimiter";
+import { caching } from "./middleware/caching";
 import { errorMiddleware } from "./middleware/error";
 import searchRouter from "./routes/search";
-import restaurantsRouter from "./routes/restaurants";
+import restaurantsRouter from "./routes/restaurant";
 import favoritesRouter from "./routes/favorites";
 import geocodeRouter from "./routes/geocode";
 
@@ -20,7 +20,7 @@ export function createApp() {
   });
 
   // Protected routes
-  app.use("/api/v1", authMiddleware, rateLimiter);
+  app.use("/api/v1", authMiddleware, caching);
   app.use("/api/v1/search", searchRouter);
   app.use("/api/v1/restaurant", restaurantsRouter);
   app.use("/api/v1/favorites", favoritesRouter);

@@ -10,23 +10,20 @@ import {
   Link,
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
-import { useQueryClient } from "@tanstack/react-query";
 import { useRestaurant } from "../../hooks/useRestaurant";
-import { getFavoriteByRestaurantId } from "../../hooks/useFavorites";
+import { useIsFavorite } from "../../hooks/useFavorites";
 import { useToggleFavorites } from "../../stores/favoritesProvider";
 
 export default function RestaurantPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
 
   const toggleFavoriteDialog = useToggleFavorites();
 
   // Data fetching via TanStack Query
   const { data: restaurant, isLoading, isError, error } = useRestaurant(id);
 
-  const existing = id ? getFavoriteByRestaurantId(queryClient, id) : undefined;
-  const isFavorited = !!existing;
+  const isFavorited = useIsFavorite(id);
 
   if (isLoading) {
     return (
@@ -81,7 +78,7 @@ export default function RestaurantPage() {
       >
         <Typography variant="h4">{restaurant.name}</Typography>
         <Button
-          variant={isFavorited ? "outlined" : "contained"}
+          variant="outlined"
           color={isFavorited ? "error" : "primary"}
           onClick={() => toggleFavoriteDialog(restaurant)}
         >

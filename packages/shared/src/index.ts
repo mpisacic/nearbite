@@ -33,15 +33,15 @@ export interface RestaurantDetail {
   id: string;
   name: string;
   address: string;
-  lat: number; // from New Places API `location.latitude`
-  lng: number; // from New Places API `location.longitude`
+  latitude: number;
+  longitude: number;
   phoneNumber: string | null;
   website: string | null;
-  isOpen: boolean; // from regularOpeningHours.openNow
+  isOpen: boolean;
   openingHours: OpeningHours | null;
-  images: string[]; // photo URLs (constructed via New Places Photo API /media endpoint)
-  rating: number; // total score (maps to New Places API `rating`, e.g. 4.7)
-  userRatingCount: number; // total number of ratings (maps to New Places API `userRatingCount`)
+  images: string[];
+  rating: number;
+  userRatingCount: number;
   reviews: Review[];
 }
 

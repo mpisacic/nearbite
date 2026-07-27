@@ -12,9 +12,11 @@ import {
   getFavoriteByRestaurantId,
   useAddFavorite,
   useFavorites,
+  useIsFavorite,
   useRemoveFavorite,
 } from "../hooks/useFavorites";
 import { useQueryClient } from "@tanstack/react-query";
+import { useSnackbar } from "./snackbarProvider";
 
 interface FavoriteDialogProps {
   isVisible: boolean;
@@ -111,6 +113,10 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
     RestaurantDetail | RestaurantSummary | null
   >(null);
 
+  const { showSnackbar } = useSnackbar();
+
+  const isTargetRestaurantFavorite = useIsFavorite(targetRestaurant?.id);
+
   useFavorites();
 
   const addMutation = useAddFavorite();
@@ -127,15 +133,21 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
       return;
     }
 
-    await addMutation.mutateAsync({
-      restaurantId: targetRestaurant.id,
-      name: targetRestaurant.name,
-      comment,
-    });
+    try {
+      await addMutation.mutateAsync({
+        restaurantId: targetRestaurant.id,
+        name: targetRestaurant.name,
+        comment,
+      });
+      showSnackbar(`Added "${targetRestaurant.name}" to favorites`, "success");
+    } catch {
+      showSnackbar(
+        `Failed to add "${targetRestaurant.name}" to favorites`,
+        "error",
+      );
+    }
 
     setTargetRestaurant(null);
-
-    // TODO: Add toast component for success or fail
   };
 
   const removeRestaurantFromFavorites = async () => {
@@ -143,10 +155,25 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
       return;
     }
 
-    await removeMutation.mutateAsync(targetRestaurant.id);
-    setTargetRestaurant(null);
-
-    // TODO: Add toast component from success or fail
+    const favorite = getFavoriteByRestaurantId(
+      queryClient,
+      targetRestaurant.id,
+    );
+    if (favorite) {
+      try {
+        await removeMutation.mutateAsync(favorite.id);
+        showSnackbar(
+          `Removed "${targetRestaurant.name}" from favorites`,
+          "success",
+        );
+      } catch {
+        showSnackbar(
+          `Failed to remove "${targetRestaurant.name}" from favorites`,
+          "error",
+        );
+      }
+      setTargetRestaurant(null);
+    }
   };
 
   return (
@@ -155,10 +182,7 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
         <FavoriteDialog
           isVisible={true}
           restaurantName={targetRestaurant!.name}
-          isFavorite={getFavoriteByRestaurantId(
-            queryClient,
-            targetRestaurant!.id,
-          )}
+          isFavorite={isTargetRestaurantFavorite}
           onClose={() => {
             setTargetRestaurant(null);
           }}

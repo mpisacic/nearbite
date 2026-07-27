@@ -21,7 +21,7 @@ export class RestaurantService {
 
     try {
       const result = await apiRequest<GooglePlaceDetailsResponse>(
-        `${PLACES_BASE_URL}/${encodeURIComponent(placeId)}`,
+        `${PLACES_BASE_URL}/places/${encodeURIComponent(placeId)}`,
         "GET",
         FIELD_MASK,
         null,
