@@ -7,6 +7,7 @@ import searchRouter from "./routes/search";
 import restaurantsRouter from "./routes/restaurant";
 import favoritesRouter from "./routes/favorites";
 import geocodeRouter from "./routes/geocode";
+import docsRouter from "./routes/docs";
 
 export function createApp() {
   const app = express();
@@ -18,6 +19,9 @@ export function createApp() {
   app.get("/api/v1/health", (_req, res) => {
     res.json({ status: "ok" });
   });
+
+  // API docs — no auth required, so must be mounted before the auth middleware
+  app.use("/api/v1", docsRouter);
 
   // Protected routes
   app.use("/api/v1", authMiddleware, caching);
