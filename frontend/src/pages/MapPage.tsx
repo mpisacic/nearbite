@@ -9,7 +9,7 @@ import {
 } from "@vis.gl/react-google-maps";
 import { Box, Typography } from "@mui/material";
 import { useQueryClient } from "@tanstack/react-query";
-import type { RestaurantSummary, FavoriteResponse } from "@nearbite/shared";
+import type { RestaurantSummary, FavoriteRestaurant } from "@nearbite/shared";
 import { useSearch } from "../hooks/useSearch";
 import { useGeocode } from "../hooks/useGeocode";
 import {
@@ -43,24 +43,21 @@ export default function MapPage() {
   const [lockMap, setLockMap] = useState(false);
   const [favDialog, setFavDialog] = useState<{
     restaurant: RestaurantSummary;
-    existing: FavoriteResponse | undefined;
+    existing: FavoriteRestaurant | undefined;
   } | null>(null);
 
   // Search via TanStack Query — auto-refetches when params change
   const { data: searchResult, isFetching } = useSearch({
-    lat: center.lat,
-    lng: center.lng,
+    latitude: center.lat,
+    longitude: center.lng,
     minRating: minRatingFilter > 0 ? minRatingFilter : undefined,
-    page,
-    pageSize: 20,
   });
 
-  const results = searchResult?.data ?? [];
-  const totalPages = searchResult?.pagination.totalPages ?? 1;
+  const results = searchResult ?? [];
 
   // Reverse geocode via backend API
   const { data: geocodeData } = useGeocode(center.lat, center.lng);
-  const locationName = geocodeData?.shortName ?? "Zagreb city center";
+  const locationName = geocodeData?.name ?? "No location info";
 
   const handleMapClick = useCallback(
     (ev: {
@@ -87,10 +84,6 @@ export default function MapPage() {
   const handleRatingCommitted = () => {
     setMinRatingFilter(minRating);
     setPage(1);
-  };
-
-  const handlePageChange = (_: React.ChangeEvent<unknown>, p: number) => {
-    setPage(p);
   };
 
   const handleToggleFavorite = (restaurant: RestaurantSummary) => {
@@ -139,7 +132,7 @@ export default function MapPage() {
             return (
               <AdvancedMarker
                 key={r.id}
-                position={{ lat: r.lat, lng: r.lng }}
+                position={{ lat: r.latitude, lng: r.longitude }}
                 onClick={() => setSelected(r)}
               >
                 <Pin background={isFav ? "#e91e63" : undefined} />
@@ -149,7 +142,7 @@ export default function MapPage() {
 
           {selected && (
             <InfoWindow
-              position={{ lat: selected.lat, lng: selected.lng }}
+              position={{ lat: selected.latitude, lng: selected.longitude }}
               onClose={() => setSelected(null)}
             >
               <Box sx={{ minWidth: 220 }}>

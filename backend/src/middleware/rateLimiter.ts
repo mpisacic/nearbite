@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import NodeCache from "node-cache";
+import { logger } from "../logger";
 
 const cache = new NodeCache({ stdTTL: 900, checkperiod: 120 }); // 15-minute TTL
 
@@ -12,6 +13,7 @@ export function rateLimiter(
   const cached = cache.get(cacheKey);
 
   if (cached !== undefined) {
+    logger.debug("Cache hit", { cacheKey });
     res.json(cached);
     return;
   }

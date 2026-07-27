@@ -1,4 +1,4 @@
-import { GeocodeResponse } from "@nearbite/shared";
+import { GeocodeParams, GeocodeResponse } from "@nearbite/shared";
 import { GEOCODE_URL } from "./constants";
 import { apiRequest } from "../api";
 import { ReverseGeocodeResponse, GoogleGeocodeResult } from "./types";
@@ -7,23 +7,28 @@ import {
   serviceError,
   parseUpstreamError,
 } from "../../types/result";
+import { logger } from "../../logger";
 
 export class GeocodeService {
   public async reverseGeocode(
-    latRaw: string,
-    lngRaw: string,
+    params: GeocodeParams,
   ): Promise<ServiceResult<GeocodeResponse>> {
-    const lat = parseFloat(latRaw);
-    const lng = parseFloat(lngRaw);
-    if (isNaN(lat) || isNaN(lng)) {
+    const { latitude, longitude } = params;
+
+    if (isNaN(latitude) || isNaN(longitude)) {
+      logger.warn("Invalid latitude/longitude params", {
+        latitude,
+        longitude,
+      });
+
       return serviceError(
         400,
-        "lat and lng query params are required and must be numbers",
+        "'latitude' and 'longitude' query params are required and must be numbers",
       );
     }
 
     try {
-      const url = `${GEOCODE_URL}?location.latitude=${lat}&location.longitude=${lng}`;
+      const url = `${GEOCODE_URL}?location.latitude=${latitude}&location.longitude=${longitude}`;
       const response = await apiRequest<ReverseGeocodeResponse>(
         url,
         "GET",
@@ -65,11 +70,14 @@ export class GeocodeService {
         results.find((r) => r.types.some((t) => t === "premise")) ?? results[0];
 
       if (!fallbackResult) {
+        logger.warn("No geocode results", { latitude, longitude });
         return serviceError(404, "No geocode results found for this location");
       }
 
       const name = this.extractLocality(fallbackResult);
       if (!name) {
+        logger.warn("Could not extract locality name", { latitude, longitude });
+
         return serviceError(
           404,
           "Could not determine locality name for this location",
@@ -81,6 +89,11 @@ export class GeocodeService {
         data: this.buildGeocodeResponse(fallbackResult, name),
       };
     } catch (err) {
+      logger.error("Upstream geocode failed", {
+        latitude,
+        longitude,
+        error: err instanceof Error ? err.message : err,
+      });
       const { error, status } = parseUpstreamError(err);
       return serviceError(status, error);
     }

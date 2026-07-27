@@ -74,4 +74,15 @@ export type SearchResponse = RestaurantSummary[];
 
 export type RestaurantsResponse = RestaurantDetail[];
 
-// ── Haversine ────────────────────────────────────────────────────────────────────
+// ── API Query Parameters ────────────────────────────────────────────────────────
+
+export interface SearchParams {
+  latitude: number;
+  longitude: number;
+  minRating?: number;
+}
+
+export interface GeocodeParams {
+  latitude: number;
+  longitude: number;
+}

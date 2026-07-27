@@ -3,13 +3,13 @@ import type { GeocodeResponse } from "@nearbite/shared";
 import { useApi } from "./useApi";
 import { reverseGeocode } from "../api/geocode";
 
-export function useGeocode(lat: number, lng: number) {
+export function useGeocode(latitude: number, longitude: number) {
   const api = useApi();
 
   return useQuery<GeocodeResponse>({
-    queryKey: ["geocode", lat, lng] as const,
-    queryFn: () => reverseGeocode({ lat, lng }, api!),
-    enabled: !!api && !isNaN(lat) && !isNaN(lng),
+    queryKey: ["geocode", latitude, longitude] as const,
+    queryFn: () => reverseGeocode({ latitude, longitude }, api!),
+    enabled: !!api && !isNaN(latitude) && !isNaN(longitude),
     staleTime: Infinity, // geocoding results don't go stale
   });
 }

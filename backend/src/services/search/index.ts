@@ -1,20 +1,30 @@
-import { RestaurantSummary } from "@nearbite/shared";
+import { RestaurantSummary, SearchParams } from "@nearbite/shared";
 import { apiRequest } from "../api";
 import { FIELD_MASK, PLACES_BASE_URL } from "./constants";
 import { NearbySearchResponse } from "./types";
 import { mapGooglePlaceSearchToSummary } from "./mappers";
-import { ServiceResult, serviceError, parseUpstreamError } from "../../types/result";
+import {
+  ServiceResult,
+  serviceError,
+  parseUpstreamError,
+} from "../../types/result";
+import { logger } from "../../logger";
 
 export class SearchService {
   public async searchNearby(
-    latRaw: string,
-    longRaw: string,
-    minRating?: number,
+    params: SearchParams,
   ): Promise<ServiceResult<RestaurantSummary[]>> {
-    const lat = parseFloat(latRaw);
-    const long = parseFloat(longRaw);
-    if (isNaN(lat) || isNaN(long)) {
-      return serviceError(400, "lat and long query params are required and must be numbers");
+    const { latitude, longitude, minRating } = params;
+
+    if (isNaN(latitude) || isNaN(longitude)) {
+      logger.warn("Invalid latitude/longitude params", {
+        latitude,
+        longitude,
+      });
+      return serviceError(
+        400,
+        "'latitude' and 'longitude' query params are required and must be numbers",
+      );
     }
 
     try {
@@ -23,7 +33,7 @@ export class SearchService {
         maxResultCount: 20,
         locationRestriction: {
           circle: {
-            center: { latitude: lat, longitude: long },
+            center: { latitude, longitude },
             radius: 3000.0,
           },
         },
@@ -37,7 +47,7 @@ export class SearchService {
       );
 
       let results = (data.places ?? []).map((p) =>
-        mapGooglePlaceSearchToSummary(p, lat, long),
+        mapGooglePlaceSearchToSummary(p, latitude, longitude),
       );
 
       if (minRating !== undefined && !isNaN(minRating)) {
@@ -46,6 +56,11 @@ export class SearchService {
 
       return { success: true, data: results };
     } catch (err) {
+      logger.error("Upstream search failed", {
+        latitude,
+        longitude,
+        error: err instanceof Error ? err.message : err,
+      });
       const { error, status } = parseUpstreamError(err);
       return serviceError(status, error);
     }

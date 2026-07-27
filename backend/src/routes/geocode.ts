@@ -1,14 +1,22 @@
 import { Router, Request, Response } from "express";
+import { GeocodeParams } from "@nearbite/shared";
 import { GeocodeService } from "../services/geocode";
 
 const router = Router();
 const geocodeService = new GeocodeService();
 
-router.get("/", async (req: Request, res: Response) => {
-  const lat = req.query.lat as string;
-  const lng = req.query.long as string;
+/** Parse `req.query` into the shared `GeocodeParams` shape. */
+function parseGeocodeParams(req: Request): GeocodeParams {
+  return {
+    latitude: parseFloat(req.query.latitude as string),
+    longitude: parseFloat(req.query.longitude as string),
+  };
+}
 
-  const result = await geocodeService.reverseGeocode(lat, lng);
+router.get("/", async (req: Request, res: Response) => {
+  const params = parseGeocodeParams(req);
+
+  const result = await geocodeService.reverseGeocode(params);
 
   if (result.success) {
     res.json(result.data);
