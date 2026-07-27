@@ -151,19 +151,21 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
 
   return (
     <favoritesContext.Provider value={{ toggleFavoriteDialog }}>
-      <FavoriteDialog
-        isVisible={targetRestaurant !== null}
-        restaurantName={targetRestaurant!.name}
-        isFavorite={getFavoriteByRestaurantId(
-          queryClient,
-          targetRestaurant!.id,
-        )}
-        onClose={() => {
-          setTargetRestaurant(null);
-        }}
-        onAdd={addRestaurantToFavorites}
-        onRemove={removeRestaurantFromFavorites}
-      />
+      {targetRestaurant !== null ? (
+        <FavoriteDialog
+          isVisible={true}
+          restaurantName={targetRestaurant!.name}
+          isFavorite={getFavoriteByRestaurantId(
+            queryClient,
+            targetRestaurant!.id,
+          )}
+          onClose={() => {
+            setTargetRestaurant(null);
+          }}
+          onAdd={addRestaurantToFavorites}
+          onRemove={removeRestaurantFromFavorites}
+        />
+      ) : null}
       {children}
     </favoritesContext.Provider>
   );
