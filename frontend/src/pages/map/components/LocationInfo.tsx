@@ -10,12 +10,7 @@ export function LocationInfo() {
   const locationName = geocodeData?.name ?? UNRESOLVED_LOCATION_TEXT;
 
   return (
-    <Typography
-      variant="caption"
-      color="text.secondary"
-      noWrap
-      sx={{ maxWidth: 260 }}
-    >
+    <Typography variant="caption" color="text.secondary" noWrap sx={{ maxWidth: 260 }}>
       📍{" "}
       <Box component="span" fontWeight={600} fontSize={14} color="text.primary">
         {locationName}

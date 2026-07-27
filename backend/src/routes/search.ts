@@ -11,9 +11,7 @@ function parseSearchParams(req: Request): SearchParams {
   return {
     latitude: parseFloat(req.query.latitude as string),
     longitude: parseFloat(req.query.longitude as string),
-    minRating: req.query.minRating
-      ? parseFloat(req.query.minRating as string)
-      : undefined,
+    minRating: req.query.minRating ? parseFloat(req.query.minRating as string) : undefined,
   };
 }
 

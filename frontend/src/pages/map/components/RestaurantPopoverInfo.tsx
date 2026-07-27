@@ -31,8 +31,7 @@ export function RestaurantPopoverInfo({
           {restaurant.address}
         </Typography>
         <Typography variant="body2">
-          Rating: {restaurant.rating.toFixed(1)} ★
-          {restaurant.isOpen ? " · Open" : " · Closed"}
+          Rating: {restaurant.rating.toFixed(1)} ★{restaurant.isOpen ? " · Open" : " · Closed"}
         </Typography>
         <Typography variant="body2">
           {restaurant.distance < 1000
@@ -41,19 +40,13 @@ export function RestaurantPopoverInfo({
           away
         </Typography>
         <Box sx={{ mt: 1, display: "flex", gap: 1 }}>
-          <Button
-            variant="contained"
-            size="small"
-            onClick={() => onViewDetails(restaurant)}
-          >
+          <Button variant="contained" size="small" onClick={() => onViewDetails(restaurant)}>
             View Details
           </Button>
           <Button
             variant="outlined"
             size="small"
-            startIcon={
-              isFavorite ? <FavoriteOutlined /> : <FavoriteBorderOutlined />
-            }
+            startIcon={isFavorite ? <FavoriteOutlined /> : <FavoriteBorderOutlined />}
             onClick={() => onToggleFavorite(restaurant)}
           >
             {isFavorite ? "Remove" : "Save"}

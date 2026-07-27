@@ -53,13 +53,7 @@ class ConsoleLogger implements Logger {
 
 function resolveLogLevel(): LogLevel {
   const raw = process.env.LOG_LEVEL?.toLowerCase();
-  if (
-    raw === "debug" ||
-    raw === "info" ||
-    raw === "warn" ||
-    raw === "error" ||
-    raw === "silent"
-  ) {
+  if (raw === "debug" || raw === "info" || raw === "warn" || raw === "error" || raw === "silent") {
     return raw;
   }
   return "info";

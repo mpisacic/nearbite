@@ -1,14 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import {
-  Box,
-  Typography,
-  Chip,
-  CircularProgress,
-  Button,
-  Paper,
-  Grid,
-  Link,
-} from "@mui/material";
+import { Box, Typography, Chip, CircularProgress, Button, Paper, Grid, Link } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useRestaurant } from "../../hooks/useRestaurant";
 import { useIsFavorite } from "../../hooks/useFavorites";
@@ -36,9 +27,7 @@ export default function RestaurantPage() {
   if (isError || !restaurant) {
     return (
       <Box sx={{ p: 4 }}>
-        <Typography color="error">
-          {error?.message ?? "Restaurant not found"}
-        </Typography>
+        <Typography color="error">{error?.message ?? "Restaurant not found"}</Typography>
         <Button startIcon={<ArrowBackIcon />} onClick={() => navigate("/")}>
           Back to Map
         </Button>
@@ -91,12 +80,7 @@ export default function RestaurantPage() {
         <Typography variant="h5" component="span">
           {restaurant.rating.toFixed(1)} ★
         </Typography>
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          component="span"
-          sx={{ ml: 1 }}
-        >
+        <Typography variant="body2" color="text.secondary" component="span" sx={{ ml: 1 }}>
           ({restaurant.userRatingCount} ratings)
         </Typography>
         <Chip

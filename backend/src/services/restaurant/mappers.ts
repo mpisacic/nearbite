@@ -6,9 +6,7 @@ function photoUrl(photoName: string): string {
   return `${PLACES_BASE_URL}/${photoName}/media?maxWidthPx=800`;
 }
 
-export function mapGooglePlaceResultToDetails(
-  place: GooglePlaceDetailsResponse,
-): RestaurantDetail {
+export function mapGooglePlaceResultToDetails(place: GooglePlaceDetailsResponse): RestaurantDetail {
   const openingHours: OpeningHours | null = place.regularOpeningHours
     ? {
         openNow: place.regularOpeningHours.openNow,

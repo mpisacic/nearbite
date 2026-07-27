@@ -26,8 +26,7 @@ export default function MapPage() {
   const minRatingFilter = useMapConfigStore((s) => s.minRatingFilter);
   const showRadius = useMapConfigStore((s) => s.showRadius);
 
-  const [selectedRestaurant, setSelectedRestaurant] =
-    useState<RestaurantSummary | null>(null);
+  const [selectedRestaurant, setSelectedRestaurant] = useState<RestaurantSummary | null>(null);
 
   const isSelectedRestaurantFavorite = useIsFavorite(selectedRestaurant?.id);
 
@@ -97,10 +96,7 @@ export default function MapPage() {
             showRadius={showRadius && !!searchResult?.radiusFromCenter}
           />
 
-          <MapSearchResults
-            searchResults={results}
-            onRestaurantSelect={setSelectedRestaurant}
-          />
+          <MapSearchResults searchResults={results} onRestaurantSelect={setSelectedRestaurant} />
 
           {selectedRestaurant ? (
             <RestaurantPopoverInfo

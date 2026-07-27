@@ -1,12 +1,4 @@
-import {
-  Box,
-  Slider,
-  Typography,
-  Paper,
-  Switch,
-  Divider,
-  Stack,
-} from "@mui/material";
+import { Box, Slider, Typography, Paper, Switch, Divider, Stack } from "@mui/material";
 import { LocationInfo } from "./LocationInfo";
 import { useMapConfigStore } from "../../../stores/mapConfig";
 

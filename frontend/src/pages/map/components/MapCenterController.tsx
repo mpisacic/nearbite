@@ -6,10 +6,7 @@ interface MapCenterControllerProps {
   mapId: string;
 }
 
-export function MapCenterController({
-  center,
-  mapId,
-}: MapCenterControllerProps) {
+export function MapCenterController({ center, mapId }: MapCenterControllerProps) {
   const map = useMap(mapId);
 
   useEffect(() => {

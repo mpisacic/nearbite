@@ -54,31 +54,20 @@ interface MapConfigProviderProps {
   children: ReactNode;
 }
 
-export function MapConfigProvider({
-  fingerprintId,
-  children,
-}: MapConfigProviderProps) {
+export function MapConfigProvider({ fingerprintId, children }: MapConfigProviderProps) {
   const storeRef = useRef<MapConfigStoreApi>();
 
   if (!storeRef.current) {
     storeRef.current = createMapConfigStore(fingerprintId);
   }
 
-  return (
-    <MapConfigContext.Provider value={storeRef.current}>
-      {children}
-    </MapConfigContext.Provider>
-  );
+  return <MapConfigContext.Provider value={storeRef.current}>{children}</MapConfigContext.Provider>;
 }
 
-export function useMapConfigStore<TResult>(
-  selector: (state: MapConfigStore) => TResult,
-): TResult {
+export function useMapConfigStore<TResult>(selector: (state: MapConfigStore) => TResult): TResult {
   const store = useContext(MapConfigContext);
   if (!store) {
-    throw new Error(
-      "useMapConfigStore must be used within a <MapConfigProvider>",
-    );
+    throw new Error("useMapConfigStore must be used within a <MapConfigProvider>");
   }
   return useStore(store, selector);
 }
@@ -90,9 +79,5 @@ export function MapConfigGate({ children }: { children: ReactNode }) {
     return <LoadingOverlay visible />;
   }
 
-  return (
-    <MapConfigProvider fingerprintId={fingerprintId}>
-      {children}
-    </MapConfigProvider>
-  );
+  return <MapConfigProvider fingerprintId={fingerprintId}>{children}</MapConfigProvider>;
 }

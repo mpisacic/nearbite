@@ -6,11 +6,7 @@ interface MapSearchCenterProps {
   showRadius: boolean;
 }
 
-export function MapSearchCenter({
-  center,
-  radius,
-  showRadius,
-}: MapSearchCenterProps) {
+export function MapSearchCenter({ center, radius, showRadius }: MapSearchCenterProps) {
   const position = { lat: center.latitude, lng: center.longitude };
 
   return (

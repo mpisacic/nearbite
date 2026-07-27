@@ -33,10 +33,7 @@ interface MapSearchResultsProps {
   onRestaurantSelect: (restaurant: RestaurantSummary) => void;
 }
 
-export function MapSearchResults({
-  searchResults,
-  onRestaurantSelect,
-}: MapSearchResultsProps) {
+export function MapSearchResults({ searchResults, onRestaurantSelect }: MapSearchResultsProps) {
   return (
     <>
       {searchResults.map((restaurant) => (

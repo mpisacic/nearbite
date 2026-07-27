@@ -7,12 +7,7 @@ export function useSearch(params: SearchParams) {
   const api = useApi();
 
   return useQuery<SearchResponse>({
-    queryKey: [
-      "search",
-      params.latitude,
-      params.longitude,
-      params.minRating,
-    ] as const,
+    queryKey: ["search", params.latitude, params.longitude, params.minRating] as const,
     queryFn: () => searchRestaurants(params, api!),
     enabled: !!api && !isNaN(params.latitude) && !isNaN(params.longitude),
     placeholderData: keepPreviousData,

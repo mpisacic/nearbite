@@ -1,9 +1,6 @@
 import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type {
-  FavoriteRestaurant,
-  CreateFavoriteRequest,
-} from "@nearbite/shared";
+import type { FavoriteRestaurant, CreateFavoriteRequest } from "@nearbite/shared";
 import { useApi } from "./useApi";
 import * as favoritesApi from "../api/favorites";
 import { useSnackbar } from "../stores/snackbarProvider";
@@ -34,8 +31,7 @@ export function useAddFavorite() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (data: CreateFavoriteRequest) =>
-      favoritesApi.addFavorite(data, api!),
+    mutationFn: (data: CreateFavoriteRequest) => favoritesApi.addFavorite(data, api!),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: favoritesQueryKey });
     },
@@ -64,8 +60,7 @@ export function getFavoriteByRestaurantId(
   queryClient: ReturnType<typeof useQueryClient>,
   restaurantId: string,
 ): FavoriteRestaurant | null {
-  const favorites =
-    queryClient.getQueryData<FavoriteRestaurant[]>(favoritesQueryKey);
+  const favorites = queryClient.getQueryData<FavoriteRestaurant[]>(favoritesQueryKey);
 
   return favorites?.find((f) => f.restaurantId === restaurantId) ?? null;
 }
@@ -82,8 +77,7 @@ export function useIsFavorite(restaurantId: string | undefined): boolean {
     queryKey: favoritesQueryKey,
     queryFn: () => favoritesApi.getFavorites(api!),
     enabled: false,
-    select: (favorites) =>
-      favorites.some((f) => f.restaurantId === restaurantId),
+    select: (favorites) => favorites.some((f) => f.restaurantId === restaurantId),
   });
 
   return !!restaurantId && !!data;

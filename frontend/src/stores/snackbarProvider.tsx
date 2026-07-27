@@ -1,10 +1,4 @@
-import {
-  createContext,
-  ReactNode,
-  useCallback,
-  useContext,
-  useState,
-} from "react";
+import { createContext, ReactNode, useCallback, useContext, useState } from "react";
 import { Snackbar, Alert, type AlertColor } from "@mui/material";
 
 interface SnackbarContext {
@@ -26,14 +20,11 @@ export function SnackbarProvider({ children }: SnackbarProviderProps) {
   const [message, setMessage] = useState("");
   const [severity, setSeverity] = useState<AlertColor>("success");
 
-  const showSnackbar = useCallback(
-    (message: string, severity: AlertColor = "success") => {
-      setMessage(message);
-      setSeverity(severity);
-      setOpen(true);
-    },
-    [],
-  );
+  const showSnackbar = useCallback((message: string, severity: AlertColor = "success") => {
+    setMessage(message);
+    setSeverity(severity);
+    setOpen(true);
+  }, []);
 
   const handleClose = () => {
     setOpen(false);
@@ -48,12 +39,7 @@ export function SnackbarProvider({ children }: SnackbarProviderProps) {
         onClose={handleClose}
         anchorOrigin={{ vertical: "top", horizontal: "center" }}
       >
-        <Alert
-          onClose={handleClose}
-          severity={severity}
-          variant="filled"
-          sx={{ width: "100%" }}
-        >
+        <Alert onClose={handleClose} severity={severity} variant="filled" sx={{ width: "100%" }}>
           {message}
         </Alert>
       </Snackbar>

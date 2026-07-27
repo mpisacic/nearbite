@@ -13,10 +13,7 @@ export class FavoritesRepository {
    * Falls back to the caller-provided defaultValue when the error type is
    * unrecognised.
    */
-  private handlePrismaError(
-    err: unknown,
-    context: Record<string, string>,
-  ): ServiceResult<never> {
+  private handlePrismaError(err: unknown, context: Record<string, string>): ServiceResult<never> {
     // ── Known engine errors (query failed with a recognised code) ──────────
     if (err instanceof Prisma.PrismaClientKnownRequestError) {
       switch (err.code) {
@@ -25,10 +22,7 @@ export class FavoritesRepository {
             ...context,
             code: err.code,
           });
-          return serviceError(
-            409,
-            "This restaurant is already in your favorites",
-          );
+          return serviceError(409, "This restaurant is already in your favorites");
 
         case "P2025":
           logger.warn("Record not found", { ...context, code: err.code });
@@ -43,10 +37,7 @@ export class FavoritesRepository {
 
         case "P2000":
           logger.warn("Input value too long", { ...context, code: err.code });
-          return serviceError(
-            400,
-            "One or more fields exceed the maximum length",
-          );
+          return serviceError(400, "One or more fields exceed the maximum length");
 
         case "P2012":
           logger.warn("Missing required value", { ...context, code: err.code });
@@ -57,10 +48,7 @@ export class FavoritesRepository {
             ...context,
             code: err.code,
           });
-          return serviceError(
-            400,
-            "Operation would break a required relationship",
-          );
+          return serviceError(400, "Operation would break a required relationship");
 
         default:
           logger.error("Unhandled Prisma known error", {
@@ -115,9 +103,7 @@ export class FavoritesRepository {
     return serviceError(500, "Internal server error");
   }
 
-  public async getUserFavorites(
-    userId: string,
-  ): Promise<ServiceResult<FavoriteRestaurant[]>> {
+  public async getUserFavorites(userId: string): Promise<ServiceResult<FavoriteRestaurant[]>> {
     try {
       const favorites = await this.prismaClient.favorite.findMany({
         where: { userId },
@@ -198,10 +184,7 @@ export class FavoritesRepository {
     }
   }
 
-  public async deleteFavorite(
-    favoriteId: string,
-    userId: string,
-  ): Promise<ServiceResult<void>> {
+  public async deleteFavorite(favoriteId: string, userId: string): Promise<ServiceResult<void>> {
     try {
       const favorite = await this.prismaClient.favorite.findUnique({
         where: { id: favoriteId },

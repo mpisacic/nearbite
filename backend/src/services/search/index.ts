@@ -3,17 +3,11 @@ import { apiRequest } from "../api";
 import { FIELD_MASK, PLACES_BASE_URL, SEARCH_RADIUS } from "./constants";
 import { NearbySearchResponse } from "./types";
 import { mapGooglePlaceSearchToSummary } from "./mappers";
-import {
-  ServiceResult,
-  serviceError,
-  parseUpstreamError,
-} from "../../types/result";
+import { ServiceResult, serviceError, parseUpstreamError } from "../../types/result";
 import { logger } from "../../logger";
 
 export class SearchService {
-  public async searchNearby(
-    params: SearchParams,
-  ): Promise<ServiceResult<SearchResponse>> {
+  public async searchNearby(params: SearchParams): Promise<ServiceResult<SearchResponse>> {
     const { latitude, longitude, minRating } = params;
 
     if (isNaN(latitude) || isNaN(longitude)) {

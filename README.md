@@ -42,6 +42,7 @@ npm run docker:up
 ```
 
 The app will be available at:
+
 - **Frontend:** http://localhost:8080
 - **Backend:** http://localhost:3000
 
@@ -66,23 +67,26 @@ npm run dev             # → http://localhost:5173
 ## Environment Variables
 
 ### Root (Docker Compose)
-| Variable | Purpose |
-|---|---|
-| `GOOGLE_PLACES_API_KEY` | Google Places API key |
+
+| Variable                 | Purpose                    |
+| ------------------------ | -------------------------- |
+| `GOOGLE_PLACES_API_KEY`  | Google Places API key      |
 | `GOOGLE_PLACES_API_MODE` | `mock` (default) or `live` |
 
 ### Backend (`backend/.env`)
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | Postgres connection string |
-| `GOOGLE_PLACES_API_KEY` | Google Places API key |
+
+| Variable                 | Purpose                                                  |
+| ------------------------ | -------------------------------------------------------- |
+| `DATABASE_URL`           | Postgres connection string                               |
+| `GOOGLE_PLACES_API_KEY`  | Google Places API key                                    |
 | `GOOGLE_PLACES_API_MODE` | `mock` — local JSON fixtures; `live` — Google Places API |
-| `ALLOWED_CORS_URLS` | Comma-separated allowed origins |
+| `ALLOWED_CORS_URLS`      | Comma-separated allowed origins                          |
 
 ### Frontend (`frontend/.env`)
-| Variable | Purpose |
-|---|---|
-| `VITE_BACKEND_URL` | Backend API base URL |
+
+| Variable                   | Purpose                        |
+| -------------------------- | ------------------------------ |
+| `VITE_BACKEND_URL`         | Backend API base URL           |
 | `VITE_GOOGLE_MAPS_API_KEY` | Google Maps JavaScript API key |
 
 ## Mock Mode vs Live Mode
@@ -93,14 +97,14 @@ Set `GOOGLE_PLACES_API_MODE=live` to use real Google Places data. Requires a val
 
 ## API Endpoints
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/api/v1/health` | Health check |
-| `GET` | `/api/v1/search?lat=&lng=&minRating=&page=&pageSize=` | Search nearby restaurants |
-| `GET` | `/api/v1/restaurants?ids=id1,id2` | Get restaurant details |
-| `GET` | `/api/v1/favorites` | List user's favorites |
-| `POST` | `/api/v1/favorites` | Add a favorite |
-| `DELETE` | `/api/v1/favorites/:id` | Remove a favorite |
+| Method   | Path                                                  | Description               |
+| -------- | ----------------------------------------------------- | ------------------------- |
+| `GET`    | `/api/v1/health`                                      | Health check              |
+| `GET`    | `/api/v1/search?lat=&lng=&minRating=&page=&pageSize=` | Search nearby restaurants |
+| `GET`    | `/api/v1/restaurants?ids=id1,id2`                     | Get restaurant details    |
+| `GET`    | `/api/v1/favorites`                                   | List user's favorites     |
+| `POST`   | `/api/v1/favorites`                                   | Add a favorite            |
+| `DELETE` | `/api/v1/favorites/:id`                               | Remove a favorite         |
 
 All `/api/v1/*` endpoints (except `/health`) require `Authorization: Bearer <fingerprint>` header.
 
@@ -110,10 +114,10 @@ The app uses browser fingerprinting (fingerprint-js) to identify users without a
 
 ## Docker Scripts
 
-| Command | Description |
-|---|---|
-| `npm run docker:up` | Start all services |
-| `npm run docker:down` | Stop all services |
+| Command                | Description        |
+| ---------------------- | ------------------ |
+| `npm run docker:up`    | Start all services |
+| `npm run docker:down`  | Stop all services  |
 | `npm run docker:build` | Rebuild all images |
 
 ## Prisma Migrations

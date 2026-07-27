@@ -68,11 +68,7 @@ function FavoriteDialog({
             sx={{ mt: 1 }}
           />
         )}
-        {isFavorite && (
-          <p>
-            Are you sure you want to remove this restaurant from your favorites?
-          </p>
-        )}
+        {isFavorite && <p>Are you sure you want to remove this restaurant from your favorites?</p>}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>Cancel</Button>
@@ -91,9 +87,7 @@ function FavoriteDialog({
 }
 
 interface FavoritesContext {
-  toggleFavoriteDialog: (
-    restaurant: RestaurantSummary | RestaurantDetail,
-  ) => void;
+  toggleFavoriteDialog: (restaurant: RestaurantSummary | RestaurantDetail) => void;
 }
 
 const noop = () => {};
@@ -122,9 +116,7 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
   const addMutation = useAddFavorite();
   const removeMutation = useRemoveFavorite();
 
-  const toggleFavoriteDialog = (
-    restaurant: RestaurantSummary | RestaurantDetail,
-  ) => {
+  const toggleFavoriteDialog = (restaurant: RestaurantSummary | RestaurantDetail) => {
     setTargetRestaurant(restaurant);
   };
 
@@ -141,10 +133,7 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
       });
       showSnackbar(`Added "${targetRestaurant.name}" to favorites`, "success");
     } catch {
-      showSnackbar(
-        `Failed to add "${targetRestaurant.name}" to favorites`,
-        "error",
-      );
+      showSnackbar(`Failed to add "${targetRestaurant.name}" to favorites`, "error");
     }
 
     setTargetRestaurant(null);
@@ -155,22 +144,13 @@ export function FavoritesProvider({ children }: FavoritesProviderProps) {
       return;
     }
 
-    const favorite = getFavoriteByRestaurantId(
-      queryClient,
-      targetRestaurant.id,
-    );
+    const favorite = getFavoriteByRestaurantId(queryClient, targetRestaurant.id);
     if (favorite) {
       try {
         await removeMutation.mutateAsync(favorite.id);
-        showSnackbar(
-          `Removed "${targetRestaurant.name}" from favorites`,
-          "success",
-        );
+        showSnackbar(`Removed "${targetRestaurant.name}" from favorites`, "success");
       } catch {
-        showSnackbar(
-          `Failed to remove "${targetRestaurant.name}" from favorites`,
-          "error",
-        );
+        showSnackbar(`Failed to remove "${targetRestaurant.name}" from favorites`, "error");
       }
       setTargetRestaurant(null);
     }

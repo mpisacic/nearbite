@@ -1,12 +1,7 @@
-import type {
-  FavoriteRestaurant,
-  CreateFavoriteRequest,
-} from "@nearbite/shared";
+import type { FavoriteRestaurant, CreateFavoriteRequest } from "@nearbite/shared";
 import type { ApiClient } from "./client";
 
-export async function getFavorites(
-  api: ApiClient,
-): Promise<FavoriteRestaurant[]> {
+export async function getFavorites(api: ApiClient): Promise<FavoriteRestaurant[]> {
   return api.fetch<FavoriteRestaurant[]>("/api/v1/favorites");
 }
 
@@ -20,10 +15,7 @@ export async function addFavorite(
   });
 }
 
-export async function removeFavorite(
-  id: string,
-  api: ApiClient,
-): Promise<void> {
+export async function removeFavorite(id: string, api: ApiClient): Promise<void> {
   await api.fetch<{ success: boolean }>(`/api/v1/favorites/${id}`, {
     method: "DELETE",
   });

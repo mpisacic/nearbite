@@ -1,6 +1,5 @@
 export type ServiceResult<T = void> =
-  | { success: true; data: T }
-  | { success: false; error: string; status: number };
+  { success: true; data: T } | { success: false; error: string; status: number };
 
 export function serviceError(status: number, error: string): ServiceResult<never> {
   return { success: false, error, status };
@@ -24,7 +23,8 @@ export function parseUpstreamError(err: unknown): { error: string; status: numbe
     // Google 400 = bad client request (e.g. invalid place ID) → our 400
     // Google 404 = place not found → our 404
     // Google 403/429/5xx = our problem or upstream outage → our 502
-    if (upstreamStatus === 400) return { error: "Invalid request to upstream service", status: 400 };
+    if (upstreamStatus === 400)
+      return { error: "Invalid request to upstream service", status: 400 };
     if (upstreamStatus === 404) return { error: "Place not found", status: 404 };
     return { error: "Upstream service unavailable", status: 502 };
   }
