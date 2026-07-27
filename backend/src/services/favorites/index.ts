@@ -1,9 +1,15 @@
-import { Prisma } from "@prisma/client";
 import { CreateFavoriteRequest, FavoriteRestaurant } from "@nearbite/shared";
 import { PrismaClient } from "@prisma/client";
 import { validateCreateFavoriteBody } from "./validators";
 import { ServiceResult, serviceError } from "../../types/result";
 import { logger } from "../../logger";
+import {
+  PrismaClientInitializationError,
+  PrismaClientKnownRequestError,
+  PrismaClientRustPanicError,
+  PrismaClientUnknownRequestError,
+  PrismaClientValidationError,
+} from "@prisma/client/runtime/library";
 
 export class FavoritesRepository {
   private prismaClient = new PrismaClient();
@@ -15,7 +21,7 @@ export class FavoritesRepository {
    */
   private handlePrismaError(err: unknown, context: Record<string, string>): ServiceResult<never> {
     // ── Known engine errors (query failed with a recognised code) ──────────
-    if (err instanceof Prisma.PrismaClientKnownRequestError) {
+    if (err instanceof PrismaClientKnownRequestError) {
       switch (err.code) {
         case "P2002":
           logger.warn("Unique constraint violation", {
@@ -61,7 +67,7 @@ export class FavoritesRepository {
     }
 
     // ── Validation errors (bad input caught before the query runs) ─────────
-    if (err instanceof Prisma.PrismaClientValidationError) {
+    if (err instanceof PrismaClientValidationError) {
       logger.warn("Prisma validation error", {
         ...context,
         message: err.message,
@@ -70,7 +76,7 @@ export class FavoritesRepository {
     }
 
     // ── Initialization errors (can't connect, bad schema, …) ───────────────
-    if (err instanceof Prisma.PrismaClientInitializationError) {
+    if (err instanceof PrismaClientInitializationError) {
       logger.error("Prisma initialization error", {
         ...context,
         message: err.message,
@@ -79,7 +85,7 @@ export class FavoritesRepository {
     }
 
     // ── Unknown engine error ────────────────────────────────────────────────
-    if (err instanceof Prisma.PrismaClientUnknownRequestError) {
+    if (err instanceof PrismaClientUnknownRequestError) {
       logger.error("Prisma unknown request error", {
         ...context,
         message: err.message,
@@ -88,7 +94,7 @@ export class FavoritesRepository {
     }
 
     // ── Rust engine panic (very rare) ────────────────────────────────────────
-    if (err instanceof Prisma.PrismaClientRustPanicError) {
+    if (err instanceof PrismaClientRustPanicError) {
       logger.error("Prisma engine panic", { ...context, message: err.message });
       return serviceError(500, "Internal database error");
     }

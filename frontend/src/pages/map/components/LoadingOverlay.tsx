@@ -8,7 +8,7 @@ const LOADING_TEXTS = [
   "Sniffing out restaurants…",
 ];
 
-const MIN_DISPLAY_MS = 1200; // Even if backend is really fast, give user some notion of stuff "happening in the background"
+const MIN_DISPLAY_MS = 1000; // Even if backend is really fast, give user some notion of stuff "happening in the background"
 
 interface LoadingOverlayProps {
   visible: boolean;
