@@ -1,6 +1,6 @@
-import { RestaurantSummary, SearchParams } from "@nearbite/shared";
+import { SearchParams, SearchResponse } from "@nearbite/shared";
 import { apiRequest } from "../api";
-import { FIELD_MASK, PLACES_BASE_URL } from "./constants";
+import { FIELD_MASK, PLACES_BASE_URL, SEARCH_RADIUS } from "./constants";
 import { NearbySearchResponse } from "./types";
 import { mapGooglePlaceSearchToSummary } from "./mappers";
 import {
@@ -13,7 +13,7 @@ import { logger } from "../../logger";
 export class SearchService {
   public async searchNearby(
     params: SearchParams,
-  ): Promise<ServiceResult<RestaurantSummary[]>> {
+  ): Promise<ServiceResult<SearchResponse>> {
     const { latitude, longitude, minRating } = params;
 
     if (isNaN(latitude) || isNaN(longitude)) {
@@ -34,7 +34,7 @@ export class SearchService {
         locationRestriction: {
           circle: {
             center: { latitude, longitude },
-            radius: 3000.0,
+            radius: SEARCH_RADIUS,
           },
         },
       };
@@ -54,7 +54,10 @@ export class SearchService {
         results = results.filter((r) => r.rating >= minRating);
       }
 
-      return { success: true, data: results };
+      return {
+        success: true,
+        data: { results, radiusFromCenter: SEARCH_RADIUS },
+      };
     } catch (err) {
       logger.error("Upstream search failed", {
         latitude,

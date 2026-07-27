@@ -22,7 +22,7 @@ export function createApp() {
   // Protected routes
   app.use("/api/v1", authMiddleware, rateLimiter);
   app.use("/api/v1/search", searchRouter);
-  app.use("/api/v1/restaurants", restaurantsRouter);
+  app.use("/api/v1/restaurant", restaurantsRouter);
   app.use("/api/v1/favorites", favoritesRouter);
   app.use("/api/v1/geocode", geocodeRouter);
 

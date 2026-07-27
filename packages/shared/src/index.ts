@@ -70,7 +70,10 @@ export interface GeocodeResponse {
   longitude: number;
 }
 
-export type SearchResponse = RestaurantSummary[];
+export type SearchResponse = {
+  results: RestaurantSummary[];
+  radiusFromCenter: number;
+};
 
 export type RestaurantsResponse = RestaurantDetail[];
 
