@@ -7,6 +7,7 @@
     "frontend"
   ],
   "scripts": {
+    "setup": "node scripts/setup.mjs",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:build": "docker compose build",

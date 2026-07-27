@@ -30,6 +30,21 @@ For local development without Docker you also need **Node.js 22+** and **npm 11+
 
 ## Run it (Docker)
 
+### The quick way
+
+```bash
+git clone <repo-url>
+cd nearbite
+
+npm run setup
+```
+
+The setup script checks that Docker Compose and Node.js 22+ are available, asks for your Google
+API key, writes all three `.env` files, installs dependencies and builds the images. Then start
+everything with `docker compose up`.
+
+### The manual way
+
 ```bash
 git clone <repo-url>
 cd nearbite
