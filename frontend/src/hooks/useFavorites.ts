@@ -82,3 +82,20 @@ export function useIsFavorite(restaurantId: string | undefined): boolean {
 
   return !!restaurantId && !!data;
 }
+
+/**
+ * Reactive lookup of a restaurant's favorite comment — subscribes to the
+ * favorites cache via `select` so it re-renders whenever the list changes.
+ */
+export function useFavoriteComment(restaurantId: string | undefined): string | undefined {
+  const api = useApi();
+
+  const { data } = useQuery({
+    queryKey: favoritesQueryKey,
+    queryFn: () => favoritesApi.getFavorites(api!),
+    enabled: false,
+    select: (favorites) => favorites.find((f) => f.restaurantId === restaurantId)?.comment,
+  });
+
+  return restaurantId ? data : undefined;
+}

@@ -4,7 +4,6 @@ import { APIProvider, Map } from "@vis.gl/react-google-maps";
 import { Box } from "@mui/material";
 import type { RestaurantSummary } from "@nearbite/shared";
 import { useSearch } from "../../hooks/useSearch";
-import { useIsFavorite } from "../../hooks/useFavorites";
 import { useMapConfigStore } from "../../stores/mapConfig";
 import MapHeader from "./components/MapHeader";
 import LoadingOverlay from "./components/LoadingOverlay";
@@ -27,8 +26,6 @@ export default function MapPage() {
   const showRadius = useMapConfigStore((s) => s.showRadius);
 
   const [selectedRestaurant, setSelectedRestaurant] = useState<RestaurantSummary | null>(null);
-
-  const isSelectedRestaurantFavorite = useIsFavorite(selectedRestaurant?.id);
 
   const { data: searchResult, isFetching } = useSearch({
     latitude: center.latitude,
@@ -101,7 +98,6 @@ export default function MapPage() {
           {selectedRestaurant ? (
             <RestaurantPopoverInfo
               restaurant={selectedRestaurant}
-              isFavorite={isSelectedRestaurantFavorite}
               onClose={removeSelectedRestaurant}
               onViewDetails={goToRestaurantDetails}
               onToggleFavorite={toggleFavoritesDialog}

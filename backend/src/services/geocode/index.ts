@@ -26,40 +26,39 @@ export class GeocodeService {
       const response = await apiRequest<ReverseGeocodeResponse>(url, "GET", null, null);
       const results = response.results;
 
-      // Priority 1: plus_code result (best approximation)
-      const plusCodeResult = results.find((r) => r.types.some((t) => t === "plus_code"));
-      if (plusCodeResult) {
-        const name = this.extractLocality(plusCodeResult);
+      const sublocalityResult = results.find((r) => r.types.some((t) => t === "sublocality"));
+
+      if (sublocalityResult) {
+        const name = this.extractName(sublocalityResult, "sublocality");
         if (name) {
           return {
             success: true,
-            data: this.buildGeocodeResponse(plusCodeResult, name),
+            data: this.buildGeocodeResponse(sublocalityResult, name),
           };
         }
       }
 
       // Priority 2: locality result
-      const withLocality = results.find((r) => r.types.some((t) => t === "locality"));
-      if (withLocality) {
-        const name = this.extractLocality(withLocality);
+      const localityResult = results.find((r) => r.types.some((t) => t === "locality"));
+      if (localityResult) {
+        const name = this.extractName(localityResult, "locality");
         if (name) {
           return {
             success: true,
-            data: this.buildGeocodeResponse(withLocality, name),
+            data: this.buildGeocodeResponse(localityResult, name),
           };
         }
       }
 
       // Priority 3: premise or first result
-      const fallbackResult =
-        results.find((r) => r.types.some((t) => t === "premise")) ?? results[0];
+      const fallbackResult = results[0];
 
       if (!fallbackResult) {
         logger.warn("No geocode results", { latitude, longitude });
         return serviceError(404, "No geocode results found for this location");
       }
 
-      const name = this.extractLocality(fallbackResult);
+      const name = this.extractName(fallbackResult, "locality");
       if (!name) {
         logger.warn("Could not extract locality name", { latitude, longitude });
 
@@ -81,10 +80,11 @@ export class GeocodeService {
     }
   }
 
-  private extractLocality(result: GoogleGeocodeResult): string | null {
-    return (
-      result.addressComponents.find((a) => a.types.some((t) => t === "locality"))?.shortText ?? null
-    );
+  private extractName(
+    result: GoogleGeocodeResult,
+    type: "locality" | "sublocality",
+  ): string | null {
+    return result.addressComponents.find((a) => a.types.some((t) => t === type))?.shortText ?? null;
   }
 
   private buildGeocodeResponse(result: GoogleGeocodeResult, name: string): GeocodeResponse {

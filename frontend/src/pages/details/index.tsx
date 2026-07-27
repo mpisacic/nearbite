@@ -11,7 +11,7 @@ import {
 } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { useRestaurant } from "../../hooks/useRestaurant";
-import { useIsFavorite } from "../../hooks/useFavorites";
+import { useIsFavorite, useFavoriteComment } from "../../hooks/useFavorites";
 import { useToggleFavorites } from "../../stores/favoritesProvider";
 
 export default function RestaurantPage() {
@@ -24,6 +24,7 @@ export default function RestaurantPage() {
   const { data: restaurant, isLoading, isError, error } = useRestaurant(id);
 
   const isFavorited = useIsFavorite(id);
+  const favoriteComment = useFavoriteComment(id);
 
   if (isLoading) {
     return (
@@ -83,6 +84,13 @@ export default function RestaurantPage() {
           {isFavorited ? "♥ Remove from Favorites" : "♡ Add to Favorites"}
         </Button>
       </Box>
+
+      {/* Favorite comment */}
+      {isFavorited && favoriteComment && (
+        <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 2 }}>
+          {favoriteComment}
+        </Typography>
+      )}
 
       {/* Rating */}
       <Box sx={{ mb: 3 }}>
