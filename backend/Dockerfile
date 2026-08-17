@@ -14,7 +14,7 @@ COPY packages/shared/src packages/shared/src
 
 # Copy backend
 COPY backend/package.json backend/
-COPY backend/tsconfig.json backend/
+COPY backend/tsconfig.json backend/tsconfig.build.json backend/
 COPY backend/prisma backend/prisma
 COPY backend/src backend/src
 

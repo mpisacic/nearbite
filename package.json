@@ -8,6 +8,8 @@
   ],
   "scripts": {
     "setup": "node scripts/setup.mjs",
+    "test": "npm run test --workspace @nearbite/backend",
+    "typecheck": "npm run typecheck --workspace @nearbite/backend",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:build": "docker compose build",
