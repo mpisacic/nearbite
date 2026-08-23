@@ -1,0 +1,33 @@
+import rateLimit from "express-rate-limit";
+import { RequestHandler } from "express";
+import { logger } from "../logger";
+
+const WINDOW_MS = 60_000;
+const UPSTREAM_LIMIT = 60; // requests per user per minute
+
+/**
+ * Guards the routes that proxy the paid Google APIs. Mounted after
+ * `authMiddleware`, so `req.userId` is always set — unauthenticated traffic is
+ * already rejected before it can cost anything.
+ *
+ * Two limits worth stating plainly:
+ *  - the store is in-process, so with N replicas the effective limit is N×,
+ *    the same ceiling as the response cache. A real deployment wants the Redis
+ *    store.
+ *  - the key is the bearer token, which is client-chosen, so a determined
+ *    caller can rotate it for a fresh bucket. This is a quota guard against
+ *    accidental hammering, not a security control; that needs real sessions.
+ */
+export function createUpstreamRateLimiter(limit = UPSTREAM_LIMIT): RequestHandler {
+  return rateLimit({
+    windowMs: WINDOW_MS,
+    limit,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    keyGenerator: (req) => req.userId!,
+    handler: (req, res) => {
+      logger.warn("Rate limit exceeded", { userId: req.userId, path: req.originalUrl });
+      res.status(429).json({ error: "Too many requests — please slow down" });
+    },
+  });
+}

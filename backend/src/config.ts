@@ -10,6 +10,8 @@ export const config = {
   port: parseInt(process.env.PORT || "3000", 10),
   databaseUrl: required("DATABASE_URL"),
   googlePlacesApiKey: required("GOOGLE_PLACES_API_KEY"),
+  /** Requests per caller per minute against the Google-backed routes. */
+  upstreamRateLimitPerMinute: parseInt(process.env.UPSTREAM_RATE_LIMIT_PER_MINUTE || "60", 10),
   allowedCorsUrls: required("ALLOWED_CORS_URLS")
     .split(",")
     .map((s) => s.trim())
