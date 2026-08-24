@@ -1,200 +1,87 @@
-import { CreateFavoriteRequest, FavoriteRestaurant } from "@nearbite/shared";
-import { PrismaClient } from "@prisma/client";
-import { validateCreateFavoriteBody } from "./validators";
+import { FavoriteRestaurant } from "@nearbite/shared";
+import { FavoritesRepository, NewFavorite } from "../../repositories/favorites";
+import { RepositoryError, RepositoryErrorKind } from "../../repositories/errors";
 import { ServiceResult, serviceError } from "../../types/result";
 import { logger } from "../../logger";
-import {
-  PrismaClientInitializationError,
-  PrismaClientKnownRequestError,
-  PrismaClientRustPanicError,
-  PrismaClientUnknownRequestError,
-  PrismaClientValidationError,
-} from "@prisma/client/runtime/library";
 
-export class FavoritesRepository {
-  private prismaClient = new PrismaClient();
+/** Persistence failure kinds → client-facing status codes. */
+const STATUS_BY_KIND: Record<RepositoryErrorKind, number> = {
+  conflict: 409,
+  not_found: 404,
+  invalid_reference: 400,
+  invalid_input: 400,
+  unavailable: 503,
+  unknown: 500,
+};
 
-  /**
-   * Inspects a caught Prisma error and maps it to a user-facing ServiceResult.
-   * Falls back to the caller-provided defaultValue when the error type is
-   * unrecognised.
-   */
-  private handlePrismaError(err: unknown, context: Record<string, string>): ServiceResult<never> {
-    // ── Known engine errors (query failed with a recognised code) ──────────
-    if (err instanceof PrismaClientKnownRequestError) {
-      switch (err.code) {
-        case "P2002":
-          logger.warn("Unique constraint violation", {
-            ...context,
-            code: err.code,
-          });
-          return serviceError(409, "This restaurant is already in your favorites");
+const MESSAGE_BY_KIND: Record<RepositoryErrorKind, string> = {
+  conflict: "This restaurant is already in your favorites",
+  not_found: "Favorite not found",
+  invalid_reference: "Referenced record does not exist",
+  invalid_input: "One or more fields are invalid",
+  unavailable: "Database unavailable",
+  unknown: "Internal server error",
+};
 
-        case "P2025":
-          logger.warn("Record not found", { ...context, code: err.code });
-          return serviceError(404, "Favorite not found");
+function toServiceError(err: unknown, context: Record<string, string>): ServiceResult<never> {
+  if (err instanceof RepositoryError) {
+    const status = STATUS_BY_KIND[err.kind];
+    const meta = { ...context, kind: err.kind, error: err.message };
 
-        case "P2003":
-          logger.warn("Foreign key constraint failed", {
-            ...context,
-            code: err.code,
-          });
-          return serviceError(400, "Referenced record does not exist");
-
-        case "P2000":
-          logger.warn("Input value too long", { ...context, code: err.code });
-          return serviceError(400, "One or more fields exceed the maximum length");
-
-        case "P2012":
-          logger.warn("Missing required value", { ...context, code: err.code });
-          return serviceError(400, "A required field is missing");
-
-        case "P2014":
-          logger.warn("Required relation violation", {
-            ...context,
-            code: err.code,
-          });
-          return serviceError(400, "Operation would break a required relationship");
-
-        default:
-          logger.error("Unhandled Prisma known error", {
-            ...context,
-            code: err.code,
-            message: err.message,
-          });
-          return serviceError(500, "Database operation failed");
-      }
+    if (status >= 500) {
+      logger.error("Favorites persistence error", meta);
+    } else {
+      logger.warn("Favorites persistence error", meta);
     }
 
-    // ── Validation errors (bad input caught before the query runs) ─────────
-    if (err instanceof PrismaClientValidationError) {
-      logger.warn("Prisma validation error", {
-        ...context,
-        message: err.message,
-      });
-      return serviceError(400, "Invalid database query");
-    }
-
-    // ── Initialization errors (can't connect, bad schema, …) ───────────────
-    if (err instanceof PrismaClientInitializationError) {
-      logger.error("Prisma initialization error", {
-        ...context,
-        message: err.message,
-      });
-      return serviceError(503, "Database unavailable");
-    }
-
-    // ── Unknown engine error ────────────────────────────────────────────────
-    if (err instanceof PrismaClientUnknownRequestError) {
-      logger.error("Prisma unknown request error", {
-        ...context,
-        message: err.message,
-      });
-      return serviceError(500, "Database operation failed");
-    }
-
-    // ── Rust engine panic (very rare) ────────────────────────────────────────
-    if (err instanceof PrismaClientRustPanicError) {
-      logger.error("Prisma engine panic", { ...context, message: err.message });
-      return serviceError(500, "Internal database error");
-    }
-
-    // ── Everything else (network errors, unexpected throwables) ─────────────
-    const message = err instanceof Error ? err.message : "Unexpected error";
-    logger.error("Unexpected error in FavoritesRepository", {
-      ...context,
-      error: message,
-    });
-
-    return serviceError(500, "Internal server error");
+    return serviceError(status, MESSAGE_BY_KIND[err.kind]);
   }
+
+  logger.error("Unexpected error in FavoritesService", {
+    ...context,
+    error: err instanceof Error ? err.message : String(err),
+  });
+  return serviceError(500, "Internal server error");
+}
+
+/**
+ * Business rules for favourites: ownership, duplicate handling, and the
+ * translation of persistence failures into client-facing statuses.
+ */
+export class FavoritesService {
+  constructor(private readonly repository: FavoritesRepository) {}
 
   public async getUserFavorites(userId: string): Promise<ServiceResult<FavoriteRestaurant[]>> {
     try {
-      const favorites = await this.prismaClient.favorite.findMany({
-        where: { userId },
-        orderBy: { createdAt: "desc" },
-      });
-
-      const data: FavoriteRestaurant[] = favorites.map((f) => ({
-        id: f.id,
-        userId: f.userId,
-        restaurantId: f.restaurantId,
-        name: f.name,
-        comment: f.comment,
-        createdAt: f.createdAt.toISOString(),
-      }));
-
-      return { success: true, data };
+      return { success: true, data: await this.repository.findByUser(userId) };
     } catch (err) {
-      return this.handlePrismaError(err, {
-        operation: "getUserFavorites",
-        userId,
-      });
+      return toServiceError(err, { operation: "getUserFavorites", userId });
     }
   }
 
-  public async createFavorite(
-    data: CreateFavoriteRequest & { userId: string },
-  ): Promise<ServiceResult<FavoriteRestaurant>> {
+  public async createFavorite(favorite: NewFavorite): Promise<ServiceResult<FavoriteRestaurant>> {
+    const { userId, restaurantId } = favorite;
+
     try {
-      const validationResult = validateCreateFavoriteBody(data);
-
-      if (validationResult.validationErrors.length > 0) {
-        logger.warn("Favorite validation failed", {
-          errors: validationResult.validationErrors,
-        });
-        return serviceError(
-          400,
-          validationResult.validationErrors.map((e) => e.message).join(", "),
-        );
-      }
-
-      const existing = await this.prismaClient.favorite.findUnique({
-        where: {
-          userId_restaurantId: {
-            userId: data.userId,
-            restaurantId: data.restaurantId,
-          },
-        },
-      });
+      const existing = await this.repository.findByUserAndRestaurant(userId, restaurantId);
 
       if (existing) {
-        logger.warn("Duplicate favorite", {
-          userId: data.userId,
-          restaurantId: data.restaurantId,
-        });
+        logger.warn("Duplicate favorite", { userId, restaurantId });
         return serviceError(409, "Restaurant already in favorites");
       }
 
-      const favorite = await this.prismaClient.favorite.create({
-        data: data,
-      });
-
-      const response: FavoriteRestaurant = {
-        id: favorite.id,
-        userId: favorite.userId,
-        restaurantId: favorite.restaurantId,
-        name: favorite.name,
-        comment: favorite.comment,
-        createdAt: favorite.createdAt.toISOString(),
-      };
-
-      return { success: true, data: response };
+      return { success: true, data: await this.repository.create(favorite) };
     } catch (err) {
-      return this.handlePrismaError(err, {
-        operation: "createFavorite",
-        userId: data.userId,
-        restaurantId: data.restaurantId,
-      });
+      return toServiceError(err, { operation: "createFavorite", userId, restaurantId });
     }
   }
 
-  public async deleteFavorite(favoriteId: string, userId: string): Promise<ServiceResult<void>> {
+  public async deleteFavorite(
+    favoriteId: string,
+    userId: string,
+  ): Promise<ServiceResult<{ success: true }>> {
     try {
-      const favorite = await this.prismaClient.favorite.findUnique({
-        where: { id: favoriteId },
-      });
+      const favorite = await this.repository.findById(favoriteId);
 
       if (!favorite) {
         logger.warn("Favorite not found for delete", { favoriteId, userId });
@@ -202,23 +89,15 @@ export class FavoritesRepository {
       }
 
       if (favorite.userId !== userId) {
-        logger.warn("Forbidden favorite delete", {
-          favoriteId,
-          userId,
-          ownerId: favorite.userId,
-        });
+        logger.warn("Forbidden favorite delete", { favoriteId, userId, ownerId: favorite.userId });
         return serviceError(403, "Cannot delete another user's favorite");
       }
 
-      await this.prismaClient.favorite.delete({ where: { id: favoriteId } });
+      await this.repository.delete(favoriteId);
 
-      return { success: true, data: undefined };
+      return { success: true, data: { success: true } };
     } catch (err) {
-      return this.handlePrismaError(err, {
-        operation: "deleteFavorite",
-        favoriteId,
-        userId,
-      });
+      return toServiceError(err, { operation: "deleteFavorite", favoriteId, userId });
     }
   }
 }

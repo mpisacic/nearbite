@@ -1,58 +1,43 @@
-import { Router, Request, Response } from "express";
-import { FavoritesRepository } from "../services/favorites";
+import { Router } from "express";
+import { FavoritesService } from "../services/favorites";
+import { asyncHandler } from "../http/async-handler";
+import { sendResult } from "../http/send-result";
+import { withValidation } from "../validation/validate";
+import { createFavoriteSchema, favoriteIdParamSchema } from "../validation/schemas";
 import { logger } from "../logger";
-import { invalidateCache } from "../middleware/caching";
 
-const router = Router();
-const favoritesRepository = new FavoritesRepository();
-const FAVORITES_CACHE_PATH = "/favorites";
+export function createFavoritesRouter(favoritesService: FavoritesService): Router {
+  const router = Router();
 
-// GET /api/v1/favorites — return all favorites for the authenticated user
-router.get("/", async (req: Request, res: Response) => {
-  logger.info(`GET on /api/v1/favorites with user id:${req.userId}`);
-
-  const result = await favoritesRepository.getUserFavorites(req.userId!);
-
-  if (result.success) {
-    res.json(result.data);
-  } else {
-    res.status(result.status).json({ error: result.error });
-  }
-});
-
-// POST /api/v1/favorites — add item to user favorites
-router.post("/", async (req: Request, res: Response) => {
-  logger.info(
-    `POST on /api/v1/favorites with user id ${req.userId} and body ${JSON.stringify(req.body)}`,
+  // GET /api/v1/favorites — return all favorites for the authenticated user
+  router.get(
+    "/",
+    asyncHandler(async (req, res) => {
+      logger.info("GET /api/v1/favorites", { userId: req.userId });
+      sendResult(res, await favoritesService.getUserFavorites(req.userId!));
+    }),
   );
 
-  const result = await favoritesRepository.createFavorite({
-    ...req.body,
-    userId: req.userId!,
-  });
+  // POST /api/v1/favorites — add item to user favorites
+  router.post(
+    "/",
+    withValidation("body", createFavoriteSchema, async (body, req, res) => {
+      logger.info("POST /api/v1/favorites", {
+        userId: req.userId,
+        restaurantId: body.restaurantId,
+      });
+      sendResult(res, await favoritesService.createFavorite({ ...body, userId: req.userId! }), 201);
+    }),
+  );
 
-  if (result.success) {
-    invalidateCache(req.userId!, FAVORITES_CACHE_PATH);
-    res.status(201).json(result.data);
-  } else {
-    res.status(result.status).json({ error: result.error });
-  }
-});
+  // DELETE /api/v1/favorites/:id — remove item from user favorites
+  router.delete(
+    "/:id",
+    withValidation("params", favoriteIdParamSchema, async ({ id }, req, res) => {
+      logger.info("DELETE /api/v1/favorites/:id", { favoriteId: id, userId: req.userId });
+      sendResult(res, await favoritesService.deleteFavorite(id, req.userId!));
+    }),
+  );
 
-// DELETE /api/v1/favorites/:id — remove item from user favorites
-router.delete("/:id", async (req: Request, res: Response) => {
-  const { id } = req.params;
-
-  logger.info(`DELETE on /api/v1/favorites with favorite id:${id}`);
-
-  const result = await favoritesRepository.deleteFavorite(id, req.userId!);
-
-  if (result.success) {
-    invalidateCache(req.userId!, FAVORITES_CACHE_PATH);
-    res.json({ success: true });
-  } else {
-    res.status(result.status).json({ error: result.error });
-  }
-});
-
-export default router;
+  return router;
+}

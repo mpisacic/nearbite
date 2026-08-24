@@ -1,50 +1,40 @@
-import { SearchParams, SearchResponse } from "@nearbite/shared";
-import { apiRequest } from "../api";
+import { SearchResponse } from "@nearbite/shared";
+import { HttpClient } from "../../http/client";
 import { FIELD_MASK, PLACES_BASE_URL, SEARCH_RADIUS } from "./constants";
 import { NearbySearchResponse } from "./types";
 import { mapGooglePlaceSearchToSummary } from "./mappers";
-import { ServiceResult, serviceError, parseUpstreamError } from "../../types/result";
-import { logger } from "../../logger";
+import { ServiceResult } from "../../types/result";
+import { upstreamFailure } from "../upstream";
+import { SearchQuery } from "../../validation/schemas";
 
 export class SearchService {
-  public async searchNearby(params: SearchParams): Promise<ServiceResult<SearchResponse>> {
+  constructor(private readonly httpClient: HttpClient) {}
+
+  public async searchNearby(params: SearchQuery): Promise<ServiceResult<SearchResponse>> {
     const { latitude, longitude, minRating } = params;
 
-    if (isNaN(latitude) || isNaN(longitude)) {
-      logger.warn("Invalid latitude/longitude params", {
-        latitude,
-        longitude,
-      });
-      return serviceError(
-        400,
-        "'latitude' and 'longitude' query params are required and must be numbers",
-      );
-    }
-
     try {
-      const body = {
-        includedTypes: ["restaurant"],
-        maxResultCount: 20,
-        locationRestriction: {
-          circle: {
-            center: { latitude, longitude },
-            radius: SEARCH_RADIUS,
+      const data = await this.httpClient.request<NearbySearchResponse>({
+        url: `${PLACES_BASE_URL}/places:searchNearby`,
+        method: "POST",
+        fieldMask: FIELD_MASK,
+        body: {
+          includedTypes: ["restaurant"],
+          maxResultCount: 20,
+          locationRestriction: {
+            circle: {
+              center: { latitude, longitude },
+              radius: SEARCH_RADIUS,
+            },
           },
         },
-      };
-
-      const data = await apiRequest<NearbySearchResponse>(
-        `${PLACES_BASE_URL}/places:searchNearby`,
-        "POST",
-        FIELD_MASK,
-        body,
-      );
+      });
 
       let results = (data.places ?? []).map((p) =>
         mapGooglePlaceSearchToSummary(p, latitude, longitude),
       );
 
-      if (minRating !== undefined && !isNaN(minRating)) {
+      if (minRating !== undefined) {
         results = results.filter((r) => r.rating >= minRating);
       }
 
@@ -53,13 +43,7 @@ export class SearchService {
         data: { results, radiusFromCenter: SEARCH_RADIUS },
       };
     } catch (err) {
-      logger.error("Upstream search failed", {
-        latitude,
-        longitude,
-        error: err instanceof Error ? err.message : err,
-      });
-      const { error, status } = parseUpstreamError(err);
-      return serviceError(status, error);
+      return upstreamFailure("search", err, { latitude, longitude });
     }
   }
 }

@@ -1,30 +1,21 @@
-import { Router, Request, Response } from "express";
-import { GeocodeParams } from "@nearbite/shared";
+import { Router } from "express";
 import { GeocodeService } from "../services/geocode";
+import { sendResult } from "../http/send-result";
+import { withValidation } from "../validation/validate";
+import { geocodeQuerySchema } from "../validation/schemas";
 import { logger } from "../logger";
 
-const router = Router();
-const geocodeService = new GeocodeService();
+export function createGeocodeRouter(geocodeService: GeocodeService): Router {
+  const router = Router();
 
-/** Parse `req.query` into the shared `GeocodeParams` shape. */
-function parseGeocodeParams(req: Request): GeocodeParams {
-  return {
-    latitude: parseFloat(req.query.latitude as string),
-    longitude: parseFloat(req.query.longitude as string),
-  };
+  // GET /api/v1/geocode — reverse-geocode a point to a place name
+  router.get(
+    "/",
+    withValidation("query", geocodeQuerySchema, async (params, _req, res) => {
+      logger.info("GET /api/v1/geocode", { ...params });
+      sendResult(res, await geocodeService.reverseGeocode(params));
+    }),
+  );
+
+  return router;
 }
-
-router.get("/", async (req: Request, res: Response) => {
-  const params = parseGeocodeParams(req);
-  logger.info(`GET on /api/v1/geocode with params: ${JSON.stringify(params)}`);
-
-  const result = await geocodeService.reverseGeocode(params);
-
-  if (result.success) {
-    res.json(result.data);
-  } else {
-    res.status(result.status).json({ error: result.error });
-  }
-});
-
-export default router;

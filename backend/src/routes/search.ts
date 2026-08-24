@@ -1,32 +1,21 @@
-import { Router, Request, Response } from "express";
-import { SearchParams } from "@nearbite/shared";
+import { Router } from "express";
 import { SearchService } from "../services/search";
+import { sendResult } from "../http/send-result";
+import { withValidation } from "../validation/validate";
+import { searchQuerySchema } from "../validation/schemas";
 import { logger } from "../logger";
 
-const router = Router();
-const searchService = new SearchService();
+export function createSearchRouter(searchService: SearchService): Router {
+  const router = Router();
 
-/** Parse `req.query` into the shared `SearchParams` shape. */
-function parseSearchParams(req: Request): SearchParams {
-  return {
-    latitude: parseFloat(req.query.latitude as string),
-    longitude: parseFloat(req.query.longitude as string),
-    minRating: req.query.minRating ? parseFloat(req.query.minRating as string) : undefined,
-  };
+  // GET /api/v1/search — restaurants near a point
+  router.get(
+    "/",
+    withValidation("query", searchQuerySchema, async (params, _req, res) => {
+      logger.info("GET /api/v1/search", { ...params });
+      sendResult(res, await searchService.searchNearby(params));
+    }),
+  );
+
+  return router;
 }
-
-router.get("/", async (req: Request, res: Response) => {
-  const params = parseSearchParams(req);
-
-  logger.info(`GET on /api/v1/search with params:${JSON.stringify(params)}`);
-
-  const result = await searchService.searchNearby(params);
-
-  if (result.success) {
-    res.json(result.data);
-  } else {
-    res.status(result.status).json({ error: result.error });
-  }
-});
-
-export default router;
