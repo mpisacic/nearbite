@@ -12,7 +12,14 @@ export const schemas: Record<string, OpenAPIV3.SchemaObject> = {
       error: {
         type: "string",
         description: "Human-readable description of what went wrong",
-        example: "'latitude' and 'longitude' query params are required and must be numbers",
+        example: "latitude: Too small: expected number to be >=-90",
+      },
+      requestId: {
+        type: "string",
+        description:
+          "Correlation id for this request, also returned in the `X-Request-Id` header. " +
+          "Present on unexpected (5xx) errors; quote it when reporting a problem.",
+        example: "6f1c2a3e-9b4d-4f21-8a77-2c0e5d9b1a44",
       },
     },
   },
@@ -179,16 +186,21 @@ export const schemas: Record<string, OpenAPIV3.SchemaObject> = {
     properties: {
       restaurantId: {
         type: "string",
+        minLength: 1,
+        maxLength: 255,
         description: "Google Place ID of the restaurant being favorited",
         example: "ChIJN1t_tDeuEmsRUsoyG83frY4",
       },
       name: {
         type: "string",
+        minLength: 1,
+        maxLength: 255,
         description: "Restaurant name, denormalized so the list renders without extra lookups",
         example: "Bistro Centar",
       },
       comment: {
         type: "string",
+        minLength: 1,
         maxLength: 500,
         description: "Personal note about the restaurant",
         example: "Best carbonara in town.",
