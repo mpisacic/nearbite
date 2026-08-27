@@ -120,13 +120,14 @@ Port 5173 is already in the backend's default `ALLOWED_CORS_URLS`, so no extra C
 
 **`backend/.env`** — local development only; in Docker these come from compose.
 
-| Variable                | Required | Purpose                                                 |
-| ----------------------- | -------- | ------------------------------------------------------- |
-| `DATABASE_URL`          | yes      | Postgres connection string                              |
-| `GOOGLE_PLACES_API_KEY` | yes      | Places + Geocoding calls                                |
-| `ALLOWED_CORS_URLS`     | yes      | Comma-separated allowed origins                         |
-| `PORT`                  | no       | Defaults to `3000`                                      |
-| `LOG_LEVEL`             | no       | `debug` / `info` / `warn` / `error`; defaults to `info` |
+| Variable                         | Required | Purpose                                                     |
+| -------------------------------- | -------- | ----------------------------------------------------------- |
+| `DATABASE_URL`                   | yes      | Postgres connection string                                  |
+| `GOOGLE_PLACES_API_KEY`          | yes      | Places + Geocoding calls                                    |
+| `ALLOWED_CORS_URLS`              | yes      | Comma-separated allowed origins                             |
+| `PORT`                           | no       | Defaults to `3000`                                          |
+| `UPSTREAM_RATE_LIMIT_PER_MINUTE` | no       | Per-caller limit on the Google-backed routes (default `60`) |
+| `LOG_LEVEL`                      | no       | `debug` / `info` / `warn` / `error`; defaults to `info`     |
 
 The backend fails fast on startup if a required variable is missing.
 
@@ -172,7 +173,8 @@ header.
 
 - **Frontend** — Vite + React + TypeScript, Material UI, Google Maps via `@vis.gl/react-google-maps`,
   TanStack Query for server state, zustand for map settings
-- **Backend** — Express + TypeScript, Prisma ORM, Google Places API (New)
+- **Backend** — Express + TypeScript, Prisma ORM, zod for request validation, Google Places
+  API (New), Vitest + supertest for tests
 - **Database** — PostgreSQL, storing only favourites
 - **Monorepo** — npm workspaces, with request/response types shared through `packages/shared/`
   so the two sides cannot drift apart
@@ -182,10 +184,10 @@ responses in memory, and the frontend only ever talks to our own API.
 
 ### Design decisions
 
-**"Nearby" means 1.5 km.** Any radius is arbitrary, so it should be justified rather than assumed. 1.5 km is roughly a 20-minute round trip on
-foot, which is what actually fits in a lunch break — far enough to give real choice, close enough
-that everything returned is genuinely walkable. The radius is drawn on the map (toggleable) so the
-search area is never a guess.
+**"Nearby" means 1.5 km.** Any radius is arbitrary, so it should be justified rather than
+assumed. 1.5 km is roughly a 20-minute round trip on foot, which is what actually fits in a lunch
+break — far enough to give real choice, close enough that everything returned is genuinely
+walkable. The radius is drawn on the map (toggleable) so the search area is never a guess.
 
 **Favourites are restaurant-scoped.** A favourite is a place you'd go back to, so it hangs off a
 restaurant rather than an arbitrary map coordinate — that way the saved name, address and rating
@@ -198,6 +200,78 @@ favourites survive a refresh without an account standing between the user and lu
 > another user's ID and read or delete their favourites. It is a deliberate trade-off to keep the
 > app account-free; a real deployment needs proper sessions.
 
+### Backend architecture
+
+Request flow, with each layer depending only on the one below it:
+
+```
+route ──▶ service ──▶ repository ──▶ Postgres
+   │         │
+   │         └──▶ HttpClient ──▶ Google Places / Geocoding
+   │
+   └──▶ zod schema (validation)
+```
+
+- **Routes** (`src/routes/`) are factories that take their service as an argument. They validate,
+  delegate, and hand the result to `sendResult` — no branching on status codes per route.
+- **Validation** (`src/validation/`) happens once, at the boundary. `withValidation` parses
+  `query` / `body` / `params` against a zod schema and passes the typed, stripped value to the
+  handler. Unknown body keys are dropped rather than forwarded to Prisma, and coordinates are
+  range-checked so out-of-range values never reach (and never get billed by) Google.
+- **Services** (`src/services/`) hold business rules and own the mapping from failure to HTTP
+  status. They return `ServiceResult<T>` instead of throwing.
+- **Repositories** (`src/repositories/`) are the only code that knows about Prisma. They return
+  domain objects or throw `RepositoryError` with a persistence-level `kind`
+  (`conflict`, `not_found`, `unavailable`, …); the service turns that into a status code. The
+  database layer has no opinion about HTTP.
+- **Upstream calls** go through the `HttpClient` interface (`src/http/client.ts`) rather than
+  `fetch` directly. `GoogleApiClient` translates Google's HTTP statuses into a neutral
+  `UpstreamError` kind — the same shape `RepositoryError` uses on the persistence side, so both
+  outbound seams report failures identically and neither provider's semantics leak into shared
+  code. The body is read as well as the status, because Google reports a rejected API key as a
+  `400` — the same status as a caller's malformed place ID. Those are classified `misconfigured`
+  and answered with a `502`, so a broken deployment is never reported as the caller's fault.
+- **Caching** is handled entirely by middleware: it serves GETs from the cache and invalidates a
+  collection on any successful write to it. Routes do not know a cache exists. The cache sits in
+  front of the rate limiter deliberately — a cache hit costs nothing upstream, so it should not
+  spend a caller's quota.
+- **Composition** happens in one place: `createDependencies()` in `src/container.ts` builds the
+  real `PrismaClient` and `GoogleApiClient`; `createApp(deps)` wires them into the router tree.
+  Nothing constructs its own dependencies, which is what makes the whole thing testable.
+
+Every `async` route handler is wrapped in `asyncHandler`. Express 4 does not forward rejected
+promises from async handlers — an unwrapped throw leaves the request hanging instead of reaching
+the error middleware.
+
+### Operations
+
+**Correlation.** Every request is assigned an id (or reuses a well-formed inbound `X-Request-Id`),
+echoed back in the response header and included in 5xx error bodies. The id and the caller are
+held in an `AsyncLocalStorage` context, so every log line downstream carries them without a single
+service or repository signature mentioning logging. Logs are one JSON object per line.
+
+**Rate limiting.** The Google-backed routes are limited per caller per minute
+(`UPSTREAM_RATE_LIMIT_PER_MINUTE`, default 60); the favourites routes hit our own database and are
+not limited. Two honest caveats: the store is in-process, so with N replicas the effective limit is
+N×, and the key is the client-chosen bearer token, so it can be rotated for a fresh bucket. This is
+a guard against accidental hammering of a paid API, not a security control — that needs the real
+sessions the fingerprint shortcut defers.
+
+**Headers.** `helmet()` is applied globally, with a CSP relaxed just enough for Swagger UI's inline
+assets.
+
+## Tests
+
+```bash
+npm test          # from the repo root, or from backend/
+npm run typecheck
+```
+
+Vitest, with no database and no network: `createTestApp()` builds the real app over a
+`FakeHttpClient` and an `InMemoryFavoritesRepository` (`backend/src/test/`). The suite covers
+service behaviour in isolation and the full HTTP surface through supertest — auth, validation,
+error mapping, ownership rules, and cache hit/invalidation.
+
 ## Scripts
 
 | Command                | Description                      |
@@ -205,6 +279,8 @@ favourites survive a refresh without an account standing between the user and lu
 | `npm run docker:up`    | Start all services               |
 | `npm run docker:down`  | Stop all services                |
 | `npm run docker:build` | Rebuild all images               |
+| `npm test`             | Run the backend test suite       |
+| `npm run typecheck`    | Type-check the backend           |
 | `npm run format`       | Format the repo with Prettier    |
 | `npm run format:check` | Check formatting without writing |
 
