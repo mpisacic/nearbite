@@ -4,6 +4,8 @@ Find somewhere to eat nearby. NearBite shows restaurants around a point on a map
 lets you open any of them for full details and reviews, and lets you save the ones worth
 coming back to — with your own comment — without creating an account.
 
+![The NearBite map view: restaurant markers around the search point, with the searched radius drawn and a minimum-rating filter](docs/screenshot.png)
+
 Two pages:
 
 - **Map** (`/`) — restaurants near the current search point as markers. Click a marker for a
