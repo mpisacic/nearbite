@@ -42,6 +42,11 @@ function createMapConfigStore(fingerprintId: string) {
       }),
       {
         name: `nearbite-map-config-${fingerprintId}`,
+        version: 1,
+        migrate: (persisted) => ({
+          ...(persisted as MapConfigStore),
+          center: ZAGREB_CITY_CENTER,
+        }),
       },
     ),
   );
