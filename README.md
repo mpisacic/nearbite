@@ -28,7 +28,7 @@ Two pages:
    [developers.google.com/maps/demo-key](https://developers.google.com/maps/demo-key) — that's
    enough to run this project end to end.
 
-For local development without Docker you also need **Node.js 22+** and **npm 11+**.
+For local development without Docker you also need **Node.js 22+** and **pnpm 11+**.
 
 ## Run it (Docker)
 
@@ -38,7 +38,7 @@ For local development without Docker you also need **Node.js 22+** and **npm 11+
 git clone <repo-url>
 cd nearbite
 
-npm run setup
+pnpm run setup
 ```
 
 The setup script checks that Docker Compose and Node.js 22+ are available, asks for your Google
@@ -65,7 +65,7 @@ VITE_BACKEND_URL=http://localhost:3000
 Then:
 
 ```bash
-npm run docker:up
+pnpm docker:up
 ```
 
 That builds all three images, starts Postgres, waits for it to be healthy, applies the Prisma
@@ -78,8 +78,8 @@ migrations automatically, and starts the API and web server.
 | API docs | http://localhost:3000/api/v1/docs        |
 | Postgres | `localhost:5432` (`nearbite`/`nearbite`) |
 
-Stop with `npm run docker:down`. After changing source or env vars, rebuild with
-`npm run docker:build` — the frontend key is compiled into the static bundle, so a plain restart
+Stop with `pnpm docker:down`. After changing source or env vars, rebuild with
+`pnpm docker:build` — the frontend key is compiled into the static bundle, so a plain restart
 will not pick it up.
 
 ## Run it (local development)
@@ -88,7 +88,7 @@ Needs a Postgres instance you can point at.
 
 ```bash
 # from the repo root — installs all workspaces at once
-npm install
+pnpm install
 ```
 
 **Backend:**
@@ -96,8 +96,8 @@ npm install
 ```bash
 cd backend
 cp .env.example .env          # set DATABASE_URL and GOOGLE_PLACES_API_KEY
-npm run prisma:migrate:dev    # creates the schema
-npm run dev                   # → http://localhost:3000
+pnpm prisma:migrate:dev    # creates the schema
+pnpm dev                   # → http://localhost:3000
 ```
 
 **Frontend** (second terminal):
@@ -105,7 +105,7 @@ npm run dev                   # → http://localhost:3000
 ```bash
 cd frontend
 cp .env.example .env          # set VITE_BACKEND_URL and VITE_GOOGLE_MAPS_API_KEY
-npm start                     # → http://localhost:5173
+pnpm start                 # → http://localhost:5173
 ```
 
 Port 5173 is already in the backend's default `ALLOWED_CORS_URLS`, so no extra CORS setup is needed.
@@ -186,7 +186,7 @@ header.
 - **Backend** — Express + TypeScript, Prisma ORM, zod for request validation, Google Places
   API (New), Vitest + supertest for tests
 - **Database** — PostgreSQL, storing only favourites
-- **Monorepo** — npm workspaces, with request/response types shared through `packages/shared/`
+- **Monorepo** — pnpm workspaces, with request/response types shared through `packages/shared/`
   so the two sides cannot drift apart
 
 The Google API key never reaches the browser for Places calls — the backend proxies them, caches
@@ -273,8 +273,8 @@ assets.
 ## Tests
 
 ```bash
-npm test          # from the repo root, or from backend/
-npm run typecheck
+pnpm test          # from the repo root, or from backend/
+pnpm typecheck
 ```
 
 Vitest, with no database and no network: `createTestApp()` builds the real app over a
@@ -284,15 +284,16 @@ error mapping, ownership rules, and cache hit/invalidation.
 
 ## Scripts
 
-| Command                | Description                      |
-| ---------------------- | -------------------------------- |
-| `npm run docker:up`    | Start all services               |
-| `npm run docker:down`  | Stop all services                |
-| `npm run docker:build` | Rebuild all images               |
-| `npm test`             | Run the backend test suite       |
-| `npm run typecheck`    | Type-check the backend           |
-| `npm run format`       | Format the repo with Prettier    |
-| `npm run format:check` | Check formatting without writing |
+| Command             | Description                             |
+| ------------------- | --------------------------------------- |
+| `pnpm run setup`    | Interactive first-time setup            |
+| `pnpm docker:up`    | Start all services                      |
+| `pnpm docker:down`  | Stop all services                       |
+| `pnpm docker:build` | Rebuild all images                      |
+| `pnpm test`         | Run the backend test suite              |
+| `pnpm typecheck`    | Type-check both workspaces, in parallel |
+| `pnpm format`       | Format the repo with Prettier           |
+| `pnpm format:check` | Check formatting without writing        |
 
 ## Database migrations
 
@@ -303,5 +304,32 @@ To change the schema during development:
 
 ```bash
 cd backend
-npx prisma migrate dev --name <description>
+pnpm exec prisma migrate dev --name <description>
 ```
+
+## Dependencies and supply chain
+
+The project uses pnpm workspaces. `packageManager` in the root `package.json` pins the exact
+pnpm version, so `corepack enable` gives every contributor and every Docker build the same
+resolver.
+
+Four rules are enforced by config rather than convention:
+
+- **Every version is exact.** No `^` or `~` anywhere, and `save-exact=true` in `.npmrc` keeps it
+  that way, so `pnpm add` cannot reintroduce a range. Two installs of the same commit always
+  resolve identically.
+- **Install scripts are deny-by-default.** pnpm runs no dependency lifecycle script unless it is
+  listed in `allowBuilds` in `pnpm-workspace.yaml`. Only Prisma and esbuild are allowed — each
+  genuinely needs it. A new dependency that wants to run code at install time fails the install
+  until somebody makes that call deliberately. The `@scarf/scarf` analytics reporter that arrives
+  transitively via `swagger-ui-express` is explicitly blocked.
+- **New releases wait.** `minimumReleaseAge: 10080` refuses any version published in the last
+  seven days. Compromised releases are typically caught and pulled within hours, so the cooldown
+  covers the window in which a hijacked package is most dangerous.
+- **The lockfile is the source of truth.** `pnpm-lock.yaml` is committed, both Docker builds run
+  `pnpm install --frozen-lockfile`, and `verify-deps-before-run=error` makes any script fail if
+  `node_modules` has drifted from the lockfile.
+
+`pnpm audit` reports no known vulnerabilities. One transitive pin is corrected in the `overrides`
+block of `pnpm-workspace.yaml`; it is commented with the reason and should be removed once
+upstream moves.

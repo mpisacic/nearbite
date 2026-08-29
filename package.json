@@ -1,15 +1,15 @@
 {
   "name": "nearbite",
   "private": true,
-  "workspaces": [
-    "packages/*",
-    "backend",
-    "frontend"
-  ],
+  "packageManager": "pnpm@11.20.0",
+  "engines": {
+    "node": ">=22",
+    "pnpm": ">=11"
+  },
   "scripts": {
     "setup": "node scripts/setup.mjs",
-    "test": "npm run test --workspace @nearbite/backend",
-    "typecheck": "npm run typecheck --workspace @nearbite/backend",
+    "test": "pnpm --filter @nearbite/backend test",
+    "typecheck": "pnpm --recursive --parallel typecheck",
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:build": "docker compose build",
@@ -17,6 +17,6 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
-    "prettier": "^3.9.6"
+    "prettier": "3.9.6"
   }
 }

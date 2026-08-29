@@ -3,7 +3,7 @@
  * One-shot project setup: checks prerequisites, writes the .env files from their
  * .env.example templates, installs dependencies and builds the Docker images.
  *
- * Run with: npm run setup
+ * Run with: pnpm run setup
  */
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -71,11 +71,14 @@ function checkPrerequisites() {
   }
   ok(`Node.js v${process.versions.node}`);
 
-  const npm = capture("npm", ["--version"]);
-  if (!npm.okStatus) {
-    fail("npm is not available.", "It normally ships with Node.js — reinstall Node.js.");
+  const pnpm = capture("pnpm", ["--version"]);
+  if (!pnpm.okStatus) {
+    fail(
+      "pnpm is not available.",
+      "Enable it through the Node.js-bundled corepack: corepack enable && corepack prepare pnpm@11.20.0 --activate",
+    );
   }
-  ok(`npm v${npm.out}`);
+  ok(`pnpm v${pnpm.out}`);
 
   const compose = capture("docker", ["compose", "version"]);
   if (!compose.okStatus) {
@@ -91,7 +94,7 @@ function checkPrerequisites() {
   if (!capture("docker", ["info"]).okStatus) {
     fail(
       "The Docker daemon is not running.",
-      "Start Docker Desktop and run `npm run setup` again.",
+      "Start Docker Desktop and run `pnpm run setup` again.",
     );
   }
   ok("Docker daemon is running");
@@ -138,7 +141,7 @@ async function promptForApiKey() {
     }
     fail(
       "No TTY available to prompt for the Google API key.",
-      "Re-run interactively, or set it up front: GOOGLE_API_KEY=… npm run setup",
+      "Re-run interactively, or set it up front: GOOGLE_API_KEY=… pnpm run setup",
     );
   }
 
@@ -226,7 +229,7 @@ async function main() {
   await writeEnvFiles(apiKey);
 
   step("Installing dependencies…");
-  run("npm", ["install"], "npm install");
+  run("pnpm", ["install", "--frozen-lockfile"], "pnpm install --frozen-lockfile");
 
   step("Building Docker images… (this can take a few minutes)");
   run("docker", ["compose", "build"], "docker compose build");
