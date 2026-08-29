@@ -333,3 +333,11 @@ Four rules are enforced by config rather than convention:
 `pnpm audit` reports no known vulnerabilities. One transitive pin is corrected in the `overrides`
 block of `pnpm-workspace.yaml`; it is commented with the reason and should be removed once
 upstream moves.
+
+## License
+
+[MIT](LICENSE) © 2026 Martin Pisacic.
+
+The screenshot in this README shows map tiles and place data from Google Maps, which remain
+Google's and are used under their attribution terms — the MIT grant above covers this project's
+own code and assets, not that third-party content.
