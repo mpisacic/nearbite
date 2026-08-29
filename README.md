@@ -119,6 +119,14 @@ Port 5173 is already in the backend's default `ALLOWED_CORS_URLS`, so no extra C
 | `GOOGLE_PLACES_API_KEY`    | yes      | Passed to the backend container              |
 | `VITE_GOOGLE_MAPS_API_KEY` | yes      | Baked into the frontend bundle at build time |
 | `VITE_BACKEND_URL`         | no       | Defaults to `http://localhost:3000`          |
+| `POSTGRES_USER`            | no       | Postgres user; defaults to `nearbite`        |
+| `POSTGRES_PASSWORD`        | no       | Postgres password; defaults to `nearbite`    |
+| `POSTGRES_DB`              | no       | Postgres database; defaults to `nearbite`    |
+
+The `POSTGRES_*` defaults exist so `docker compose up` works with no setup on a
+throwaway local database. Override them for any deployment that outlives your
+machine — compose feeds them to both the `db` service and the backend's
+`DATABASE_URL`.
 
 **`backend/.env`** — local development only; in Docker these come from compose.
 

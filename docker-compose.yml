@@ -2,13 +2,13 @@ services:
   db:
     image: postgres:17-alpine
     environment:
-      POSTGRES_USER: nearbite
-      POSTGRES_PASSWORD: nearbite
-      POSTGRES_DB: nearbite
+      POSTGRES_USER: ${POSTGRES_USER:-nearbite}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nearbite}
+      POSTGRES_DB: ${POSTGRES_DB:-nearbite}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U nearbite"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nearbite}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -22,7 +22,7 @@ services:
     ports:
       - "3000:3000"
     environment:
-      DATABASE_URL: postgresql://nearbite:nearbite@db:5432/nearbite
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nearbite}:${POSTGRES_PASSWORD:-nearbite}@db:5432/${POSTGRES_DB:-nearbite}
       GOOGLE_PLACES_API_KEY: ${GOOGLE_PLACES_API_KEY}
       ALLOWED_CORS_URLS: http://localhost:5173,http://localhost:8080
     depends_on:
